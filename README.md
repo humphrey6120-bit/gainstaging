@@ -1,4 +1,4 @@
-# Gain Staging · 1.0.0
+# Gain Staging · 1.0.1
 
 Add On para **LUNA** (Universal Audio) que ajusta el nivel de entrada de cada pista antes de mezclar.
 *An Add On for Universal Audio's **LUNA** that sets each track's input level before mixing. English below.*

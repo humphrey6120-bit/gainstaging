@@ -2,7 +2,7 @@
     "package_name": "Gain Staging",
     "id": "com.juanbru.gainstaging",
     "title": "Gain Staging",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "manufacturer": "Juan Bru",
     "description": [
         "Analiza el pico, el nivel medio y el ruido de cada pista, propone el trim de entrada según el preset elegido y lo aplica por pista o en toda la sesión, en un solo paso de deshacer.\n",
@@ -17,6 +17,7 @@
         "luna"
     ],
     "html": "index.html",
+    "icon": "icon.png",
     "target": "window",
     "floating": true,
     "show_with_session": true,
