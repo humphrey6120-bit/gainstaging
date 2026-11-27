@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Gain Staging</title>
+  <style>
+    :root {
+      --bg: #141417; --panel: #18181c; --line: #2a2a31; --text: #e8e8ea; --dim: #8b8b94; --faint: #5d5d66;
+      --green: #7fd18b; --amber: #e3b341; --red: #e5735f; --accent: #4fb8a4;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+    body { display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+    button, select { font: inherit; color: var(--text); background: transparent; border: 1px solid #3a3a42; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+    button:disabled { opacity: .4; cursor: default; }
+    select { background: #1d1d22; }
+
+    header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+    header h1 { font-size: 16px; margin: 0; font-weight: 700; }
+    #subtitle { color: var(--dim); }
+    header .grow { flex: 1; }
+
+    .layout { display: grid; grid-template-columns: 1fr 320px; min-height: 0; }
+    /* Tarjetas y resumen fijos arriba; solo la tabla se desplaza (con su fila de títulos fija). */
+    main { padding: 20px 24px; overflow: hidden; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    main > .cards, main > .summary { flex: none; }
+    aside { border-left: 1px solid var(--line); padding: 18px 20px; overflow: auto; display: flex; flex-direction: column; gap: 18px; }
+
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .card { border-top: 2px solid var(--line); padding-top: 10px; min-width: 0; }
+    .card[data-c="green"] { border-color: #3a3a42; } .card[data-c="amber"] { border-color: var(--amber); } .card[data-c="red"] { border-color: var(--red); }
+    .card .label { color: #c9c9ce; display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .card .label select { padding: 1px 4px; font-size: 12px; max-width: 150px; border-radius: 4px; }
+    .card .value { font-size: 22px; font-weight: 700; margin: 4px 0; font-variant-numeric: tabular-nums; }
+    .card .value small { font-size: 12px; font-weight: 400; color: var(--dim); }
+    .card .state { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dot::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--faint); vertical-align: 0; }
+    .c-green { color: var(--green); } .c-green.dot::before { background: var(--green); }
+    .c-amber { color: var(--amber); } .c-amber.dot::before { background: var(--amber); }
+    .c-red { color: var(--red); } .c-red.dot::before { background: var(--red); }
+    .c-none { color: var(--dim); } .c-none.dot::before { background: transparent; border: 1px solid var(--dim); width: 7px; height: 7px; }
+
+    .summary { display: flex; align-items: center; gap: 14px; margin: 18px 0 12px; color: #c9c9ce; }
+    .summary b { color: var(--text); }
+    .summary .sep { width: 1px; height: 12px; background: var(--line); }
+    .summary .grow { flex: 1; }
+    .summary select { padding: 2px 6px; font-size: 12px; }
+    .summary .filter { color: var(--dim); }
+
+    .table { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    /* Números, Estado, Propuesta y botón con ancho fijo (nunca se cortan); Pista y Bus se reparten el resto.
+       Por debajo del ancho mínimo la tabla se desplaza en horizontal en vez de cortar. */
+    .table { flex: 0 1 auto; min-height: 0; overflow: auto; }
+    thead { position: sticky; top: 0; z-index: 2; } /* títulos y fila del máster, fijos */
+    table { width: 100%; min-width: 860px; border-collapse: collapse; table-layout: fixed; }
+    col.n { width: 72px; } col.st { width: 140px; } col.pr { width: 150px; } col.act { width: 100px; }
+    th { white-space: normal; vertical-align: bottom; line-height: 1.25; } /* cabeceras largas: dos líneas, sin cortar */
+    th.num, td.num { padding-left: 4px; }
+    th { text-align: left; font-weight: 400; color: var(--dim); padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+    td { padding: 11px 12px; border-bottom: 1px solid #222228; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: #1b1b20; }
+    tbody tr.sel { background: #1f2a28; }
+    tr.excl td { color: var(--faint); }
+    tr.master td { font-weight: 600; border-bottom: 2px solid #34343c; background: var(--bg); }
+    tr.master { cursor: default; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.bus { color: var(--dim); }
+    /* Estado y Propuesta no se cortan: si el texto no cabe (idiomas largos, ventana estrecha), pasa a otra línea. */
+    td.st, td.prop { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
+    td.prop { font-weight: 600; } td.prop.none { color: var(--dim); font-weight: 400; } td.prop.warn { color: var(--amber); font-weight: 400; }
+    .chk { width: 34px; } .chk input { margin: 0; cursor: pointer; }
+    .act { width: 92px; text-align: right; } .act button { padding: 3px 10px; font-size: 12px; }
+    #empty { color: var(--dim); padding: 24px; text-align: center; }
+
+    aside h2 { font-size: 12px; letter-spacing: .06em; font-weight: 400; color: #b5b5bc; margin: 0 0 8px; text-transform: uppercase; }
+    .help { color: var(--dim); font-size: 11px; margin: -4px 0 10px; }
+    .meter { margin-bottom: 12px; }
+    .meter .top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 4px; }
+    .meter .top span:first-child { color: #c9c9ce; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .meter .top span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    /* Medidor como los de LUNA: franjas fijas verde / amarillo / rojo (--g y --a = fin de verde y de
+       amarillo, 0..100 %); una tapa oscura se desplaza con transform para descubrir el nivel. */
+    .bars { display: flex; flex-direction: column; gap: 3px; }
+    .bar { --g: 81.8%; --a: 90.9%; position: relative; height: 7px; border-radius: 3px; overflow: hidden;
+      background: linear-gradient(to right, var(--green) 0 var(--g), var(--amber) var(--g) var(--a), var(--red) var(--a) 100%); }
+    .bar[hidden] { display: none; }
+    .bar i { position: absolute; inset: 0; background: #26262c; transform: translateX(0); will-change: transform; }
+    .bar b, .bar u { position: absolute; top: 0; bottom: 0; left: 0; width: 0; will-change: transform; }
+    .bar b { border-left: 2px solid #f3f3f3; }
+    .bar u { border-left: 2px dashed #f3f3f3; opacity: .85; display: none; }
+
+    .presets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .presets button { padding: 7px 6px; min-height: 34px; font-size: 12px; color: #c9c9ce; line-height: 1.2;
+      display: flex; align-items: center; justify-content: center; text-align: center; }
+    .custom { margin-top: 10px; display: grid; grid-template-columns: 1fr 76px; row-gap: 6px; column-gap: 10px; align-items: center; }
+    .custom[hidden] { display: none; }
+    .custom label { color: #b5b5bc; font-size: 12px; }
+    .custom input { width: 100%; box-sizing: border-box; padding: 4px 6px; background: #121216; color: var(--text);
+      border: 1px solid #3a3a42; border-radius: 5px; font: inherit; font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+    .custom input:focus { outline: none; border-color: #e8e8ea; }
+    .custom .help { grid-column: 1 / -1; color: var(--dim); font-size: 11px; margin: 2px 0 0; }
+    .custom button { grid-column: 1 / -1; padding: 6px; font-size: 12px; color: #c9c9ce; }
+    .presets button.on { border-color: #e8e8ea; color: var(--text); font-weight: 600; }
+    dl { margin: 0; display: grid; grid-template-columns: 1fr auto; row-gap: 8px; column-gap: 10px; }
+    dt { color: #b5b5bc; } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+    .warns { display: flex; flex-direction: column; gap: 10px; }
+    .warns div { border-left: 2px solid var(--amber); padding: 2px 0 2px 10px; line-height: 1.4; }
+    .warns div.red { border-color: var(--red); } .warns div.info { border-color: #5a6a8a; color: #c9c9ce; }
+    .warns .none { border: 0; padding: 0; color: var(--dim); }
+    /* Fijos abajo: aunque la barra lateral se desplace (formulario de Personalizado), los botones se ven. */
+    .actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px;
+      position: sticky; bottom: -18px; padding: 12px 0 18px; background: var(--bg, #141417); box-shadow: 0 -10px 12px -6px rgba(0,0,0,.45); }
+    .actions button { padding: 12px 8px; }
+    #applyAll { background: var(--accent); border-color: var(--accent); color: #0d1a17; font-weight: 700; }
+    #trimZero { grid-column: 1 / -1; }
+    #status { color: var(--dim); font-size: 12px; min-height: 16px; }
+
+    dialog { background: #1c1c21; color: var(--text); border: 1px solid #3a3a42; border-radius: 10px; padding: 18px 20px; width: 460px; }
+    dialog::backdrop { background: rgba(0, 0, 0, .55); }
+    dialog h3 { margin: 0 0 6px; font-size: 15px; }
+    dialog p { color: #c9c9ce; margin: 0 0 12px; }
+    dialog ul { list-style: none; margin: 0 0 16px; padding: 0; max-height: 300px; overflow: auto; border-top: 1px solid var(--line); }
+    dialog li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #26262c; font-variant-numeric: tabular-nums; }
+    dialog .btns { display: flex; justify-content: flex-end; gap: 8px; }
+    dialog .ok { background: var(--accent); border-color: var(--accent); color: #0d1a17; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gain Staging</h1>
+    <span id="subtitle"></span>
+    <span class="grow"></span>
+    <span id="status"></span>
+    <button id="remeasure" data-i18n="remeasure"></button>
+    <select id="lang" aria-label="Language"></select>
+  </header>
+
+  <div class="layout">
+    <main>
+      <div class="cards">
+        <div class="card" id="cardInput">
+          <div class="label"><span data-i18n="cardInput"></span><select id="inputSel"></select></div>
+          <div class="value"><span class="v">–</span> <small>dBFS</small></div>
+          <div class="state dot c-none"></div>
+        </div>
+        <div class="card" id="cardLoudest">
+          <div class="label"><span data-i18n="cardLoudest"></span></div>
+          <div class="value"><span class="v">–</span> <small>dBFS</small></div>
+          <div class="state dot c-none"></div>
+        </div>
+        <div class="card" id="cardBus">
+          <div class="label"><span data-i18n="cardBus"></span><select id="busSel"></select></div>
+          <div class="value"><span class="v">–</span> <small>dBFS</small></div>
+          <div class="state dot c-none"></div>
+        </div>
+        <div class="card" id="cardMaster">
+          <div class="label"><span data-i18n="cardMaster"></span></div>
+          <div class="value"><span class="v">–</span> <small>dBFS</small></div>
+          <div class="state dot c-none"></div>
+        </div>
+      </div>
+
+      <div class="summary">
+        <span id="sumChanges"></span><span class="sep"></span>
+        <span id="sumWarn"></span><span class="sep"></span>
+        <span id="sumAbove"></span><span class="sep"></span>
+        <span id="sumExcl"></span>
+        <span class="grow"></span>
+        <span class="filter" id="showing"></span>
+        <select id="filter">
+          <option value="all" data-i18n="filterAll"></option>
+          <option value="out" data-i18n="filterOut"></option>
+          <option value="warn" data-i18n="filterWarn"></option>
+          <option value="excl" data-i18n="filterExcluded"></option>
+        </select>
+      </div>
+
+      <div class="table">
+        <table>
+          <colgroup><col class="chk"><col style="width:58%"><col style="width:42%"><col class="n"><col class="n"><col class="n"><col class="st"><col class="pr"><col class="act"></colgroup>
+          <thead><tr>
+            <th class="chk"></th>
+            <th data-i18n="colTrack"></th><th data-i18n="colBus"></th>
+            <th class="num" data-i18n="colPeak"></th><th class="num" data-i18n="colRms"></th><th class="num" data-i18n="colNoise"></th>
+            <th data-i18n="colState"></th><th data-i18n="colProposal"></th><th></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" hidden></div>
+      </div>
+    </main>
+
+    <aside>
+      <section>
+        <h2 data-i18n="meters"></h2>
+        <p class="help" data-i18n="metersHelp"></p>
+        <div class="meter" id="mMaster">
+          <div class="top"><span data-i18n="master"></span><span class="txt"></span></div>
+          <div class="bars"><div class="bar"><i></i><b></b><u></u></div><div class="bar"><i></i><b></b><u></u></div></div>
+        </div>
+        <div class="meter" id="mTrack">
+          <div class="top"><span class="name"></span><span class="txt"></span></div>
+          <div class="bars"><div class="bar"><i></i><b></b><u></u></div><div class="bar"><i></i><b></b><u></u></div></div>
+        </div>
+      </section>
+      <section>
+        <h2 data-i18n="preset"></h2>
+        <div class="presets" id="presets"></div>
+        <div class="custom" id="customForm" hidden></div>
+      </section>
+      <section>
+        <h2 data-i18n="objectives"></h2>
+        <dl id="objectives"></dl>
+      </section>
+      <section>
+        <h2 data-i18n="warnings"></h2>
+        <div class="warns" id="warns"></div>
+      </section>
+      <div class="actions">
+        <button id="trimZero"></button>
+        <button id="undo" data-i18n="undo"></button>
+        <button id="applyAll"></button>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="confirm">
+    <h3 data-i18n="confirmTitle"></h3>
+    <p id="confirmBody"></p>
+    <ul id="confirmList"></ul>
+    <div class="btns"><button id="confirmCancel" data-i18n="cancel"></button><button class="ok" id="confirmOk"></button></div>
+  </dialog>
+
+  <script src="vendor/luna.global.js?v=1.0.0"></script>
+  <script src="i18n.js?v=1.0.0"></script>
+  <script src="strings.js?v=1.0.0"></script>
+  <script src="presets.js?v=1.0.0"></script>
+  <script src="logic.js?v=1.0.0"></script>
+  <script src="main.js?v=1.0.0"></script>
+</body>
+</html>
