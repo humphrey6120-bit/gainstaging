@@ -141,9 +141,12 @@ npx ua-builder pack      # crea / builds gainstaging.lunaaddon
 Al cambiar la versión, actualiza también `?v=` en los `<script>` de `index.html` (evita que LUNA use una copia en caché).
 *When bumping the version, also update `?v=` on the `<script>` tags in `index.html` (stops LUNA using a cached copy).*
 
-## Licencias / Licences
+## Licencia / Licence
 
-Incluye `@uaudio/luna-builder-sdk` de Universal Audio (Apache License 2.0): ver `vendor/LICENSE` y `vendor/NOTICE`.
-*Includes Universal Audio's `@uaudio/luna-builder-sdk` (Apache License 2.0): see `vendor/LICENSE` and `vendor/NOTICE`.*
+Gain Staging se publica bajo la **Apache License 2.0** (ver `LICENSE` y `NOTICE`).
+Incluye `@uaudio/luna-builder-sdk` de Universal Audio, también Apache 2.0: ver `vendor/LICENSE` y `vendor/NOTICE`.
+
+*Gain Staging is released under the **Apache License 2.0** (see `LICENSE` and `NOTICE`).
+It includes Universal Audio's `@uaudio/luna-builder-sdk`, also Apache 2.0: see `vendor/LICENSE` and `vendor/NOTICE`.*
 
 © 2026 Juan Bru
