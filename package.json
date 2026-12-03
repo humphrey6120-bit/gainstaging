@@ -1,7 +1,7 @@
 {
   "name": "gainstaging",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "type": "module",
   "description": "Gain Staging, a LUNA Add On built with @uaudio/luna-builder-sdk",
   "scripts": {
