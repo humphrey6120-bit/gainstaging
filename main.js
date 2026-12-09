@@ -669,10 +669,23 @@ async function bindSession() {
   render();
 }
 
+// ---------- Tutorial «?» (tour.js) ----------
+let tour;
+function initTour() {
+  tour = Tour.create({
+    t, storageKey: `${ID}.tourSeen`, accent: '#4fb8a4',
+    steps: [{ sel: ['.cards'] }, { sel: ['.summary'] }, { sel: ['.table'] }, { sel: ['#mMaster'], up: 'section' }, { sel: ['#presets'], up: 'section' },
+      { sel: ['#objectives'], up: 'section' }, { sel: ['#warns'], up: 'section' }, { sel: ['.actions'] }, { sel: ['#remeasure', '#lang', '.tourHelp'] }],
+  });
+  const b = tour.button(t('helpTip')); $('lang').after(b);
+  I18N.onChange(() => { b.title = t('helpTip'); if (tour.active) requestAnimationFrame(tour.paint); });
+}
+
 async function start() {
   I18N.init(ID);
   I18N.apply();
   I18N.select($('lang'));
+  initTour();
   I18N.onChange(() => { setStatus(statusFn); render(); paintCards(); });
   $('remeasure').onclick = () => { resetHolds(); analyzeAll(); };
   $('filter').value = store.get('filter', 'all');
@@ -697,6 +710,7 @@ async function start() {
   luna.status.onChange(() => { if (luna.status.value === 'disconnected') setStatus(() => t('reconnecting')); });
   await bindSession();
   await fillInputs();
+  tour.auto(1000);
 }
 
 start();

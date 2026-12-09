@@ -270,3 +270,91 @@ I18N.add({
     iLimiter: 'Redução do limitador do master (objetivo {gr} dB): o add-on não a consegue medir; verifique-a no plug-in.',
   },
 });
+
+// Tutorial «?» (1.1.0).
+I18N.add({
+  es: {
+    helpTip: 'Tutorial: qué es cada zona', tourStep: 'Paso {i} de {n}', tourPrev: 'Atrás', tourNext: 'Siguiente', tourDone: 'Terminar', tourClose: 'Cerrar',
+    tour1T: 'El resumen', tour1B: 'Cuatro puntos de la cadena: la entrada de la interfaz, la pista más alta, el bus que elijas y la salida del máster. El punto de color dice si están bien (verde), cerca del límite (ámbar) o demasiado altos (rojo).',
+    tour2T: 'Cuentas y filtro', tour2B: 'Cuántos cambios se proponen, cuántos avisos, cuántas pistas pasan la referencia y cuántas has excluido. El filtro deja ver solo las que te interesan.',
+    tour3T: 'Cada pista', tour3B: 'Pico, RMS y ruido medidos del audio de la pista, su estado y la propuesta de trim. La casilla la incluye o la excluye; Aplicar cambia solo esa pista.',
+    tour4T: 'Medidores', tour4B: 'El máster y la pista seleccionada. Barra: nivel ahora. Línea: pico máximo. Discontinua: dónde quedaría el pico con la propuesta.',
+    tour5T: 'Preset', tour5B: 'Qué objetivo usar: trim por pista, estándar, mezcla y máster, o tus propios valores.',
+    tour6T: 'Objetivos', tour6B: 'Los números del preset elegido: pico de referencia, tolerancia, headroom de bus y total, y lo demás.',
+    tour7T: 'Avisos', tour7B: 'Lo que conviene revisar antes de aplicar: ruido cerca de la señal, picos por encima de la referencia, poco margen en un bus.',
+    tour8T: 'Aplicar', tour8B: 'Aplicar a toda la sesión cambia todos los trims en un solo paso de deshacer. Deshacer lo revierte. Trim a 0 dB devuelve las pistas seleccionadas a cero.',
+    tour9T: 'Medir otra vez, idioma y tutorial', tour9B: 'Volver a medir analiza de nuevo. Al lado, el idioma y este tutorial, que siempre está en el botón ?.'
+  },
+  en: {
+    helpTip: 'Tutorial: what each area is', tourStep: 'Step {i} of {n}', tourPrev: 'Back', tourNext: 'Next', tourDone: 'Finish', tourClose: 'Close',
+    tour1T: 'The summary', tour1B: 'Four points in the chain: the interface input, the loudest track, the bus you pick and the master output. The coloured dot says whether each is fine (green), near the limit (amber) or too hot (red).',
+    tour2T: 'Counts and filter', tour2B: 'How many changes are proposed, how many warnings, how many tracks pass the reference and how many you have excluded. The filter shows only the ones you care about.',
+    tour3T: 'Each track', tour3B: 'Peak, RMS and noise measured from the track’s audio, its state and the proposed trim. The checkbox includes or excludes it; Apply changes only that track.',
+    tour4T: 'Meters', tour4B: 'The master and the selected track. Bar: level now. Line: maximum peak. Dashed: where the peak would land with the proposal.',
+    tour5T: 'Preset', tour5B: 'Which target to use: trim per track, standard, mix and master, or your own values.',
+    tour6T: 'Targets', tour6B: 'The numbers of the chosen preset: reference peak, tolerance, bus and total headroom, and the rest.',
+    tour7T: 'Warnings', tour7B: 'What to check before applying: noise close to the signal, peaks above the reference, too little margin on a bus.',
+    tour8T: 'Apply', tour8B: 'Apply to the whole session changes every trim in one undo step. Undo reverts it. Trim to 0 dB sets the selected tracks back to zero.',
+    tour9T: 'Measure again, language and tutorial', tour9B: 'Measure again analyses once more. Next to it, the language and this tutorial, always on the ? button.'
+  },
+  ca: {
+    helpTip: 'Tutorial: què és cada zona', tourStep: 'Pas {i} de {n}', tourPrev: 'Enrere', tourNext: 'Següent', tourDone: 'Acabar', tourClose: 'Tancar',
+    tour1T: 'El resum', tour1B: 'Quatre punts de la cadena: l’entrada de la interfície, la pista més alta, el bus que triïs i la sortida del màster. El punt de color diu si estan bé (verd), a prop del límit (ambre) o massa alts (vermell).',
+    tour2T: 'Comptes i filtre', tour2B: 'Quants canvis es proposen, quants avisos, quantes pistes passen la referència i quantes n’has exclòs. El filtre deixa veure només les que t’interessen.',
+    tour3T: 'Cada pista', tour3B: 'Pic, RMS i soroll mesurats de l’àudio de la pista, el seu estat i la proposta de trim. La casella la inclou o l’exclou; Aplicar canvia només aquesta pista.',
+    tour4T: 'Mesuradors', tour4B: 'El màster i la pista seleccionada. Barra: nivell ara. Línia: pic màxim. Discontínua: on quedaria el pic amb la proposta.',
+    tour5T: 'Preset', tour5B: 'Quin objectiu fer servir: trim per pista, estàndard, mescla i màster, o els teus propis valors.',
+    tour6T: 'Objectius', tour6B: 'Els números del preset triat: pic de referència, tolerància, headroom de bus i total, i la resta.',
+    tour7T: 'Avisos', tour7B: 'El que convé revisar abans d’aplicar: soroll a prop del senyal, pics per sobre de la referència, poc marge en un bus.',
+    tour8T: 'Aplicar', tour8B: 'Aplicar a tota la sessió canvia tots els trims en un sol pas de desfer. Desfer ho reverteix. Trim a 0 dB torna les pistes seleccionades a zero.',
+    tour9T: 'Tornar a mesurar, idioma i tutorial', tour9B: 'Tornar a mesurar analitza de nou. Al costat, l’idioma i aquest tutorial, que sempre és al botó ?.'
+  },
+  fr: {
+    helpTip: 'Tutoriel : ce qu’est chaque zone', tourStep: 'Étape {i} sur {n}', tourPrev: 'Retour', tourNext: 'Suivant', tourDone: 'Terminer', tourClose: 'Fermer',
+    tour1T: 'Le résumé', tour1B: 'Quatre points de la chaîne : l’entrée de l’interface, la piste la plus forte, le bus choisi et la sortie du master. Le point de couleur indique si c’est bien (vert), proche de la limite (ambre) ou trop fort (rouge).',
+    tour2T: 'Comptes et filtre', tour2B: 'Combien de changements proposés, combien d’avertissements, combien de pistes dépassent la référence et combien vous en avez exclu. Le filtre n’affiche que celles qui vous intéressent.',
+    tour3T: 'Chaque piste', tour3B: 'Crête, RMS et bruit mesurés sur l’audio de la piste, son état et le trim proposé. La case l’inclut ou l’exclut ; Appliquer ne change que cette piste.',
+    tour4T: 'Vumètres', tour4B: 'Le master et la piste sélectionnée. Barre : niveau actuel. Trait : crête maximale. Pointillés : où serait la crête avec la proposition.',
+    tour5T: 'Préréglage', tour5B: 'Quel objectif utiliser : trim par piste, standard, mixage et mastering, ou vos propres valeurs.',
+    tour6T: 'Objectifs', tour6B: 'Les chiffres du préréglage choisi : crête de référence, tolérance, headroom de bus et total, et le reste.',
+    tour7T: 'Avertissements', tour7B: 'Ce qu’il faut vérifier avant d’appliquer : bruit proche du signal, crêtes au-dessus de la référence, peu de marge sur un bus.',
+    tour8T: 'Appliquer', tour8B: 'Appliquer à toute la session change tous les trims en une seule étape d’annulation. Annuler revient en arrière. Trim à 0 dB remet les pistes sélectionnées à zéro.',
+    tour9T: 'Remesurer, langue et tutoriel', tour9B: 'Remesurer analyse à nouveau. À côté, la langue et ce tutoriel, toujours sur le bouton ?.'
+  },
+  de: {
+    helpTip: 'Tutorial: was jeder Bereich zeigt', tourStep: 'Schritt {i} von {n}', tourPrev: 'Zurück', tourNext: 'Weiter', tourDone: 'Fertig', tourClose: 'Schließen',
+    tour1T: 'Die Übersicht', tour1B: 'Vier Punkte der Kette: der Eingang des Interfaces, die lauteste Spur, der gewählte Bus und der Master-Ausgang. Der farbige Punkt zeigt, ob alles passt (grün), nah an der Grenze ist (gelb) oder zu heiß (rot).',
+    tour2T: 'Zahlen und Filter', tour2B: 'Wie viele Änderungen vorgeschlagen werden, wie viele Warnungen, wie viele Spuren über der Referenz liegen und wie viele du ausgeschlossen hast. Der Filter zeigt nur die, die dich interessieren.',
+    tour3T: 'Jede Spur', tour3B: 'Spitze, RMS und Rauschen aus dem Audio der Spur, ihr Zustand und der vorgeschlagene Trim. Das Kästchen nimmt sie auf oder schließt sie aus; Anwenden ändert nur diese Spur.',
+    tour4T: 'Anzeigen', tour4B: 'Der Master und die gewählte Spur. Balken: Pegel jetzt. Strich: höchste Spitze. Gestrichelt: wo die Spitze mit dem Vorschlag läge.',
+    tour5T: 'Preset', tour5B: 'Welches Ziel: Trim pro Spur, Standard, Mix und Master oder eigene Werte.',
+    tour6T: 'Ziele', tour6B: 'Die Zahlen des gewählten Presets: Referenzspitze, Toleranz, Bus- und Gesamt-Headroom und der Rest.',
+    tour7T: 'Warnungen', tour7B: 'Was du vor dem Anwenden prüfen solltest: Rauschen nah am Signal, Spitzen über der Referenz, zu wenig Reserve auf einem Bus.',
+    tour8T: 'Anwenden', tour8B: 'Auf die ganze Session anwenden ändert alle Trims in einem Rückgängig-Schritt. Rückgängig macht es zurück. Trim auf 0 dB setzt die gewählten Spuren auf null.',
+    tour9T: 'Neu messen, Sprache und Tutorial', tour9B: 'Neu messen analysiert noch einmal. Daneben die Sprache und dieses Tutorial, immer unter dem ?-Knopf.'
+  },
+  it: {
+    helpTip: 'Tutorial: cos’è ogni zona', tourStep: 'Passo {i} di {n}', tourPrev: 'Indietro', tourNext: 'Avanti', tourDone: 'Fine', tourClose: 'Chiudi',
+    tour1T: 'Il riepilogo', tour1B: 'Quattro punti della catena: l’ingresso dell’interfaccia, la traccia più alta, il bus scelto e l’uscita del master. Il pallino colorato dice se va bene (verde), vicino al limite (ambra) o troppo alto (rosso).',
+    tour2T: 'Conteggi e filtro', tour2B: 'Quanti cambi sono proposti, quanti avvisi, quante tracce superano il riferimento e quante ne hai escluse. Il filtro mostra solo quelle che ti interessano.',
+    tour3T: 'Ogni traccia', tour3B: 'Picco, RMS e rumore misurati dall’audio della traccia, il suo stato e il trim proposto. La casella la include o la esclude; Applica cambia solo quella traccia.',
+    tour4T: 'Meter', tour4B: 'Il master e la traccia selezionata. Barra: livello ora. Linea: picco massimo. Tratteggio: dove finirebbe il picco con la proposta.',
+    tour5T: 'Preset', tour5B: 'Quale obiettivo usare: trim per traccia, standard, mix e master, o i tuoi valori.',
+    tour6T: 'Obiettivi', tour6B: 'I numeri del preset scelto: picco di riferimento, tolleranza, headroom di bus e totale, e il resto.',
+    tour7T: 'Avvisi', tour7B: 'Cosa controllare prima di applicare: rumore vicino al segnale, picchi sopra il riferimento, poco margine su un bus.',
+    tour8T: 'Applica', tour8B: 'Applica a tutta la sessione cambia tutti i trim in un solo passo di annullamento. Annulla torna indietro. Trim a 0 dB riporta a zero le tracce selezionate.',
+    tour9T: 'Rimisura, lingua e tutorial', tour9B: 'Rimisura analizza di nuovo. Accanto, la lingua e questo tutorial, sempre sul pulsante ?.'
+  },
+  pt: {
+    helpTip: 'Tutorial: o que é cada zona', tourStep: 'Passo {i} de {n}', tourPrev: 'Voltar', tourNext: 'Seguinte', tourDone: 'Terminar', tourClose: 'Fechar',
+    tour1T: 'O resumo', tour1B: 'Quatro pontos da cadeia: a entrada da interface, a faixa mais alta, o bus que escolheres e a saída do master. O ponto de cor diz se está bem (verde), perto do limite (âmbar) ou alto demais (vermelho).',
+    tour2T: 'Contagens e filtro', tour2B: 'Quantas alterações se propõem, quantos avisos, quantas faixas passam a referência e quantas excluíste. O filtro mostra só as que te interessam.',
+    tour3T: 'Cada faixa', tour3B: 'Pico, RMS e ruído medidos do áudio da faixa, o seu estado e a proposta de trim. A caixa inclui-a ou exclui-a; Aplicar muda só essa faixa.',
+    tour4T: 'Medidores', tour4B: 'O master e a faixa selecionada. Barra: nível agora. Linha: pico máximo. Tracejado: onde ficaria o pico com a proposta.',
+    tour5T: 'Preset', tour5B: 'Que objetivo usar: trim por faixa, padrão, mistura e master, ou os teus próprios valores.',
+    tour6T: 'Objetivos', tour6B: 'Os números do preset escolhido: pico de referência, tolerância, headroom de bus e total, e o resto.',
+    tour7T: 'Avisos', tour7B: 'O que convém rever antes de aplicar: ruído perto do sinal, picos acima da referência, pouca margem num bus.',
+    tour8T: 'Aplicar', tour8B: 'Aplicar a toda a sessão muda todos os trims num só passo de anular. Anular reverte. Trim a 0 dB devolve as faixas selecionadas a zero.',
+    tour9T: 'Medir de novo, idioma e tutorial', tour9B: 'Medir de novo analisa outra vez. Ao lado, o idioma e este tutorial, sempre no botão ?.'
+  }
+});
