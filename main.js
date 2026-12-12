@@ -61,6 +61,10 @@ const preset = () => L.preset(presetId);
 const exclKey = () => `excl.${session?.uid ?? session?.id}`;
 const loadExcluded = () => { try { return new Set(JSON.parse(store.get(exclKey(), '[]'))); } catch { return new Set(); } };
 const saveExcluded = () => store.set(exclKey(), JSON.stringify(rows.filter((r) => r.excluded).map((r) => r.track.id)));
+// Modo Pico/VU elegido a mano (por sesión, en este equipo); sin elegir, el automático por el nombre.
+const modeKey = () => `mode.${session?.uid ?? session?.id}`;
+const loadModes = () => { try { return JSON.parse(store.get(modeKey(), '{}')); } catch { return {}; } };
+const saveModes = () => store.set(modeKey(), JSON.stringify(Object.fromEntries(rows.filter((r) => r.modeSet).map((r) => [r.track.id, r.mode]))));
 
 // ---------- Análisis ----------
 async function analyzeAll() {
@@ -77,13 +81,15 @@ async function analyzeAll() {
     await Promise.all(tracks.map((tk) => Promise.all([tk.loadStrip(), tk.controls.load()])));
     const tree = Luna.folderTree(session); // carpetas de suma, para el bus de cada pista
     const excluded = loadExcluded();
+    const modes = loadModes();
     const next = [];
     let i = 0;
     for (const tk of tracks) {
       i++;
       setStatus(() => t('analyzing', { n: i, total: tracks.length }));
       const analysis = await L.analyzeTrack(session, tk).catch(() => ({ clips: 0, peakDb: -Infinity, rmsDb: -Infinity, noiseDb: -Infinity }));
-      next.push({ track: tk, name: tk.name.value ?? tk.id, bus: L.busName(tk, tree), analysis, excluded: excluded.has(tk.id) });
+      const nm = tk.name.value ?? tk.id;
+      next.push({ track: tk, name: nm, bus: L.busName(tk, tree), analysis, excluded: excluded.has(tk.id), mode: modes[tk.id] ?? L.autoMode(nm), modeSet: tk.id in modes });
     }
     rows = next;
     unsub(rowReleases);
@@ -116,7 +122,7 @@ function computed() {
     ...r,
     fader: r.track.gain.real.value,
     trim: L.trimDb(r.track),
-    result: L.classify({ analysis: r.analysis, trimDb: L.trimDb(r.track), excluded: r.excluded }, p),
+    result: L.classify({ analysis: r.analysis, trimDb: L.trimDb(r.track), excluded: r.excluded, mode: r.mode }, p),
   }));
 }
 
@@ -132,7 +138,7 @@ function proposalText(res) {
   if (res.state === 'lowNoisy') return { cls: 'warn', text: t('propCheck') };
   if (!res.proposal || res.proposal.delta === 0) return { cls: 'none', text: t('propNone') };
   const d = Math.abs(res.proposal.delta);
-  return { cls: '', text: t(res.proposal.delta < 0 ? 'propDown' : 'propUp', { d }) };
+  return { cls: '', text: t(res.proposal.delta < 0 ? 'propDown' : 'propUp', { d }) + (res.limited ? ` · ${t('propLimited')}` : '') };
 }
 
 /**
@@ -150,8 +156,8 @@ function masterRow() {
   const tr = document.createElement('tr');
   tr.className = 'master';
   tr.title = t('masterRowTip');
-  tr.innerHTML = `<td class="chk"></td><td class="name"></td><td class="bus">—</td>
-    <td class="num pk"></td><td class="num rms">—</td><td class="num noise">—</td>
+  tr.innerHTML = `<td class="chk"></td><td class="name"></td><td class="bus">—</td><td class="mode"></td>
+    <td class="num pk"></td><td class="num vu">—</td><td class="num rms">—</td><td class="num noise">—</td>
     <td class="st"><span class="dot c-${state.color}"></span></td><td class="prop"></td><td class="act"><button></button></td>`;
   tr.querySelector('.name').textContent = `${t('master')} · ${m.name.value ?? ''}`;
   tr.querySelector('.pk').textContent = db1(peak);
@@ -213,7 +219,7 @@ function render() {
     const pr = proposalText(res);
     const color = L.stateColor(res.state);
     tr.innerHTML = `<td class="chk"><input type="checkbox"></td><td class="name"></td><td class="bus"></td>
-      <td class="num pk"></td><td class="num rms"></td><td class="num noise"></td>
+      <td class="mode"><button class="modeBtn"></button></td><td class="num pk"></td><td class="num vu"></td><td class="num rms"></td><td class="num noise"></td>
       <td class="st"><span class="dot c-${color}"></span></td><td class="prop ${pr.cls}"></td><td class="act"><button></button></td>`;
     const chk = tr.querySelector('input');
     chk.checked = !r.excluded;
@@ -225,6 +231,14 @@ function render() {
     tr.querySelector('.bus').title = r.bus || t('masterBus');
     tr.querySelector('.pk').textContent = db1(res.peakNow);
     tr.querySelector('.pk').className = `num pk ${res.state !== 'excluded' && res.light !== 'green' ? `c-${res.light}` : ''}`;
+    const mb = tr.querySelector('.modeBtn');
+    mb.textContent = t(res.mode === 'vu' ? 'modeVu' : 'modePeak');
+    mb.className = `modeBtn ${res.mode}${r.modeSet ? ' set' : ''}`;
+    mb.title = t('modeTip');
+    mb.onclick = (e) => { e.stopPropagation(); const row = rows.find((x) => x.track === r.track); row.mode = row.mode === 'vu' ? 'peak' : 'vu'; row.modeSet = row.mode !== L.autoMode(row.name); saveModes(); render(); };
+    tr.querySelector('td.pk').classList.toggle('on', res.mode === 'peak');
+    tr.querySelector('td.vu').textContent = Number.isFinite(res.vuNow) ? `${res.vuNow > 0 ? '+' : ''}${db1(res.vuNow)}` : '—';
+    tr.querySelector('td.vu').className = `num vu ${res.mode === 'vu' ? 'on' : ''}`;
     tr.querySelector('.rms').textContent = db1(res.rmsNow);
     tr.querySelector('.noise').textContent = db1(res.noiseNow);
     tr.querySelector('.dot').textContent = t(`st_${res.state}`);

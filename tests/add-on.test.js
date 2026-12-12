@@ -473,3 +473,31 @@ describe('Preset Personalizado', () => {
     expect(L.classify({ analysis: an(-11.5), trimDb: 0 }, L.preset('standard')).state).toBe('inBand');
   });
 });
+
+describe('Pico o VU (9-12-2026)', () => {
+  const P = (id) => L.preset(id);
+  it('modo automático por el nombre: batería → Pico; voces, bajo… → VU', () => {
+    for (const n of ['Kick In', 'Snare Top', 'OH L', 'Toms', 'Bombo', 'Caja', 'Room', 'Perc 2']) expect(L.autoMode(n)).toBe('peak');
+    for (const n of ['Lead Vox', 'Bass DI', 'Guitarra', 'Piano', 'Pad', 'Coros']) expect(L.autoMode(n)).toBe('vu');
+  });
+  it('VU ≈: un seno de −18 dBFS de pico da 0 VU (máximo de 300 ms, antes de la corrección de −1 dB)', () => {
+    const acc = L.createAccumulator(20);
+    const p = Luna.dbToGain(-18);
+    for (let i = 0; i < 20 * 30; i++) L.addPair(acc, p);
+    const r = L.accResult(acc);
+    expect(r.vuDb - L.VU_CORR_DB).toBeCloseTo(-18, 1);
+    expect(L.classify({ analysis: { clips: 1, ...r }, trimDb: 0, mode: 'vu' }, P('standard')).vuNow).toBeCloseTo(L.VU_CORR_DB, 1);
+  });
+  it('VU: lleva la aguja máxima a 0 VU; si eso pasa el pico de −6 dBFS, se queda en el techo', () => {
+    const an = (peakDb, vuDb) => ({ clips: 1, peakDb, vuDb, rmsDb: vuDb - 3, noiseDb: -100 });
+    const r = L.classify({ analysis: an(-20, -30), trimDb: 0, mode: 'vu' }, P('standard'));
+    expect(r.proposal.trim).toBeCloseTo(12, 5); expect(r.limited).toBe(false);
+    const r2 = L.classify({ analysis: an(-10, -30), trimDb: 0, mode: 'vu' }, P('standard'));
+    expect(r2.proposal.trim).toBeCloseTo(4, 5); expect(r2.limited).toBe(true);
+    // El mismo audio por Pico va al objetivo del preset (−14).
+    expect(L.classify({ analysis: an(-20, -30), trimDb: 0, mode: 'peak' }, P('standard')).proposal.trim).toBeCloseTo(6, 5);
+  });
+  it('sin dato de VU (análisis antiguo) mide por Pico', () => {
+    expect(L.classify({ analysis: { clips: 1, peakDb: -20, rmsDb: -30, noiseDb: -100 }, trimDb: 0, mode: 'vu' }, P('standard')).mode).toBe('peak');
+  });
+});

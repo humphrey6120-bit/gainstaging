@@ -4,6 +4,8 @@
 
 I18N.add({
   es: {
+    objVu: 'Modo VU (pico máximo)',
+    colMode: 'Modo', colVu: 'VU ≈', modePeak: 'Pico', modeVu: 'VU', modeTip: 'Cómo se mide la pista: Pico (batería, percusión) o VU (voces, bajos, guitarras, teclados). Se elige solo por el nombre; clic para cambiarlo.', propLimited: 'limitado por el pico',
     tracksCount: '{n} pistas', remeasure: 'Volver a medir',
     cardInput: 'Entrada (interfaz)', cardLoudest: 'Pista más alta', cardBus: 'Bus', cardMaster: 'Bus de mezcla (salida)',
     changes: '{n} cambios propuestos', warningsCount: '{n} avisos', aboveCount: '{n} por encima de referencia', excludedCount: '{n} excluidas',
@@ -42,6 +44,8 @@ I18N.add({
     iLimiter: 'Reducción del limitador del máster (objetivo {gr} dB): no se puede medir desde el add-on; compruébala en el plug-in.',
   },
   en: {
+    objVu: 'VU mode (peak ceiling)',
+    colMode: 'Mode', colVu: 'VU ≈', modePeak: 'Peak', modeVu: 'VU', modeTip: 'How the track is measured: Peak (drums, percussion) or VU (vocals, bass, guitars, keys). Chosen from the name; click to change it.', propLimited: 'limited by the peak',
     tracksCount: '{n} tracks', remeasure: 'Measure again',
     cardInput: 'Input (interface)', cardLoudest: 'Loudest track', cardBus: 'Bus', cardMaster: 'Mix bus (output)',
     changes: '{n} proposed changes', warningsCount: '{n} warnings', aboveCount: '{n} above reference', excludedCount: '{n} excluded',
@@ -80,6 +84,8 @@ I18N.add({
     iLimiter: 'Master limiter reduction (target {gr} dB): the add-on cannot measure it; check it in the plug-in.',
   },
   ca: {
+    objVu: 'Mode VU (pic màxim)',
+    colMode: 'Mode', colVu: 'VU ≈', modePeak: 'Pic', modeVu: 'VU', modeTip: 'Com es mesura la pista: Pic (bateria, percussió) o VU (veus, baixos, guitarres, teclats). Es tria pel nom; clic per canviar-ho.', propLimited: 'limitat pel pic',
     tracksCount: '{n} pistes', remeasure: 'Tornar a mesurar',
     cardInput: 'Entrada (interfície)', cardLoudest: 'Pista més alta', cardBus: 'Bus', cardMaster: 'Bus de mescla (sortida)',
     changes: '{n} canvis proposats', warningsCount: '{n} avisos', aboveCount: '{n} per sobre de la referència', excludedCount: '{n} excloses',
@@ -118,6 +124,8 @@ I18N.add({
     iLimiter: "Reducció del limitador del màster (objectiu {gr} dB): l'add-on no la pot mesurar; comprova-la al plug-in.",
   },
   fr: {
+    objVu: 'Mode VU (crête max.)',
+    colMode: 'Mode', colVu: 'VU ≈', modePeak: 'Crête', modeVu: 'VU', modeTip: "Mesure de la piste : Crête (batterie, percussions) ou VU (voix, basse, guitares, claviers). Choisi d'après le nom ; clic pour changer.", propLimited: 'limité par la crête',
     tracksCount: '{n} pistes', remeasure: 'Mesurer à nouveau',
     cardInput: 'Entrée (interface)', cardLoudest: 'Piste la plus forte', cardBus: 'Bus', cardMaster: 'Bus de mix (sortie)',
     changes: '{n} changements proposés', warningsCount: '{n} alertes', aboveCount: '{n} au-dessus de la référence', excludedCount: '{n} exclues',
@@ -156,6 +164,8 @@ I18N.add({
     iLimiter: "Réduction du limiteur du master (objectif {gr} dB) : l'add-on ne peut pas la mesurer ; vérifiez-la dans le plug-in.",
   },
   de: {
+    objVu: 'VU-Modus (Spitzengrenze)',
+    colMode: 'Modus', colVu: 'VU ≈', modePeak: 'Spitze', modeVu: 'VU', modeTip: 'Messart der Spur: Spitze (Drums, Percussion) oder VU (Gesang, Bass, Gitarren, Keys). Nach dem Namen gewählt; Klick zum Ändern.', propLimited: 'durch die Spitze begrenzt',
     tracksCount: '{n} Spuren', remeasure: 'Neu messen',
     cardInput: 'Eingang (Interface)', cardLoudest: 'Lauteste Spur', cardBus: 'Bus', cardMaster: 'Mixbus (Ausgang)',
     changes: '{n} vorgeschlagene Änderungen', warningsCount: '{n} Hinweise', aboveCount: '{n} über der Referenz', excludedCount: '{n} ausgeschlossen',
@@ -194,6 +204,8 @@ I18N.add({
     iLimiter: 'Limiter-Reduktion am Master (Ziel {gr} dB): Das Add-on kann sie nicht messen; im Plug-in prüfen.',
   },
   it: {
+    objVu: 'Modo VU (picco massimo)',
+    colMode: 'Modo', colVu: 'VU ≈', modePeak: 'Picco', modeVu: 'VU', modeTip: 'Come si misura la traccia: Picco (batteria, percussioni) o VU (voci, bassi, chitarre, tastiere). Scelto dal nome; clic per cambiarlo.', propLimited: 'limitato dal picco',
     tracksCount: '{n} tracce', remeasure: 'Misura di nuovo',
     cardInput: 'Ingresso (interfaccia)', cardLoudest: 'Traccia più alta', cardBus: 'Bus', cardMaster: 'Bus di mix (uscita)',
     changes: '{n} modifiche proposte', warningsCount: '{n} avvisi', aboveCount: '{n} sopra il riferimento', excludedCount: '{n} escluse',
@@ -232,6 +244,8 @@ I18N.add({
     iLimiter: "Riduzione del limiter del master (obiettivo {gr} dB): l'add-on non può misurarla; controllala nel plug-in.",
   },
   pt: {
+    objVu: 'Modo VU (pico máximo)',
+    colMode: 'Modo', colVu: 'VU ≈', modePeak: 'Pico', modeVu: 'VU', modeTip: 'Como a faixa é medida: Pico (bateria, percussão) ou VU (vozes, baixos, guitarras, teclados). Escolhido pelo nome; clique para mudar.', propLimited: 'limitado pelo pico',
     tracksCount: '{n} faixas', remeasure: 'Medir de novo',
     cardInput: 'Entrada (interface)', cardLoudest: 'Faixa mais alta', cardBus: 'Bus', cardMaster: 'Bus de mistura (saída)',
     changes: '{n} alterações propostas', warningsCount: '{n} avisos', aboveCount: '{n} acima da referência', excludedCount: '{n} excluídas',

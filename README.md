@@ -10,6 +10,9 @@ Set every track's input level in LUNA before you mix. Gain Staging reads each tr
   floor, including clip gain (and its envelope) and time-stretched clips.
 - **Proposes each track's input trim** to reach the chosen preset's target peak, and applies it **per
   track** or **to the whole session** in a single undo step. It never raises noisy tracks.
+- **Peak or VU per track**: drums and percussive tracks are judged by their peak, everything else by an
+  approximate VU reading (loudest 300 ms, 0 VU = −18 dBFS). The mode is picked from the track name and
+  you can change it with a click. Raising a track by VU never pushes its peak above −6 dBFS.
 - **Master**: measures the real output peak while playing (after its plug-ins) and proposes how much to
   raise or lower its trim to land inside the preset's range.
 - **Live meters** for the master and for the track or bus selected in LUNA (one bar for mono, two for

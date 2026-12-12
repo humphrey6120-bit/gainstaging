@@ -154,6 +154,7 @@ const AddOnLogic = {
     if (preset.headroom_total_min_dB != null) rows.push({ key: 'objHeadroom', value: `${f(preset.headroom_total_min_dB)}–${f(preset.headroom_total_max_dB)} dB` });
     if (preset.mezcla_pico_min_dBFS != null) rows.push({ key: 'objMixPeak', value: `${fmt(preset.mezcla_pico_min_dBFS, 0)} … ${fmt(preset.mezcla_pico_max_dBFS, 0)} dBFS` });
     if (preset.master_limitador_reduccion_dB != null) rows.push({ key: 'objLimiter', value: `${fmt(preset.master_limitador_reduccion_dB, 1)} dB` });
+    rows.push({ key: 'objVu', value: `0 VU = ${fmt(AddOnLogic.vuRef(), 0)} dBFS · ≤ ${fmt(AddOnLogic.peakCeiling(), 0)} dBFS` });
     rows.push({ key: 'objSnr', value: `${fmt(c.snr_minima_para_subir_dB, 0)} dB` });
     rows.push({ key: 'objFaders', value: preset.faders_referencia === 'unidad' ? 'valFadersUnity' : 'valFadersFree' });
     rows.push({ key: 'objCorrection', value: 'valCorrection' });
@@ -215,8 +216,17 @@ const AddOnLogic = {
     // continuo (una mezcla, un pad) el tramo más bajo es música: ruido no medible (NaN).
     const noise = live.length && p5 < median * Luna.dbToGain(-20) ? p5 : live.length ? NaN : 0;
     const winSec = (acc.windowPairs * (Luna.OVERVIEW_PAIR_NS ?? (125 / 48000) * 1e9)) / 1e9;
+    // VU ≈: energía media en 300 ms (6 ventanas de 50 ms, el tiempo de integración de un VU), su máximo.
+    // En dBFS de un seno de ese pico (+3 dB sobre el RMS): un seno de −18 dBFS da −18 → 0 VU con ref −18.
+    const k6 = Math.max(1, Math.round(0.3 / winSec));
+    let vuE = 0;
+    for (let i = 0, run = 0; i < acc.energies.length; i++) {
+      run += acc.energies[i] - (i >= k6 ? acc.energies[i - k6] : 0);
+      if (i >= Math.min(k6, acc.energies.length) - 1) vuE = Math.max(vuE, run / Math.min(k6, i + 1));
+    }
     return {
       peakDb: Luna.gainToDb(acc.peak),
+      vuDb: vuE > 0 ? 10 * Math.log10(vuE) + 10 * Math.log10(2) + AddOnLogic.VU_CORR_DB : -Infinity,
       rmsDb: k ? 10 * Math.log10(e / k) : -Infinity,
       noiseDb: Number.isNaN(noise) ? NaN : Luna.gainToDb(noise),
       seconds: acc.windows.length * winSec,
@@ -354,7 +364,10 @@ const AddOnLogic = {
     const c = AddOnLogic.config().common;
     const a = row.analysis;
     const trim = row.trimDb ?? 0;
+    const mode = row.mode === 'vu' && Number.isFinite(a?.vuDb) ? 'vu' : 'peak';
     const base = {
+      mode,
+      vuNow: a && Number.isFinite(a.vuDb) ? a.vuDb + trim - AddOnLogic.vuRef() : -Infinity, // en VU
       peakNow: a ? a.peakDb + trim : -Infinity,
       rmsNow: a ? a.rmsDb + trim : -Infinity,
       noiseNow: a ? a.noiseDb + trim : -Infinity,
@@ -366,17 +379,37 @@ const AddOnLogic = {
     if (row.excluded) return { ...base, state: 'excluded' };
     if (!a || !a.clips || !Number.isFinite(a.peakDb)) return { ...base, state: 'noAudio' };
     if (row.trimDb === undefined) return { ...base, state: 'noTrim' };
-    const target = AddOnLogic.targetPeak(preset);
-    const diff = target - base.peakNow;
-    if (Math.abs(diff) <= AddOnLogic.tolerance(preset)) return { ...base, state: 'inBand' };
-    const want = Math.round((target - a.peakDb) * 10) / 10;
+    // Pico: el pico de la pista al objetivo del preset. VU: la aguja máxima a 0 VU, sin que el pico pase
+    // del techo (con ese margen, los picos entre muestras tampoco llegan a 0 dBFS).
+    const vu = mode === 'vu';
+    const target = vu ? AddOnLogic.vuRef() : AddOnLogic.targetPeak(preset);
+    const level = vu ? a.vuDb : a.peakDb;
+    let want = Math.round((target - level) * 10) / 10;
+    let limited = false;
+    if (vu && a.peakDb + want > AddOnLogic.peakCeiling()) { want = Math.round((AddOnLogic.peakCeiling() - a.peakDb) * 10) / 10; limited = true; }
+    const diff = want - trim;
+    if (Math.abs(diff) <= AddOnLogic.tolerance(preset)) return { ...base, state: 'inBand', limited };
     const next = AddOnLogic.clampTrim(want);
     const proposal = { trim: next, delta: Math.round((next - trim) * 10) / 10 };
-    if (diff < 0) return { ...base, state: 'high', proposal, clamped: next !== want };
+    if (diff < 0) return { ...base, state: 'high', proposal, clamped: next !== want, limited };
     // Hay que subir: solo si la señal está bastante por encima del ruido.
     if (Number.isFinite(base.snr) && base.snr < c.snr_minima_para_subir_dB) return { ...base, state: 'lowNoisy' };
-    return { ...base, state: 'lowClean', proposal, clamped: next !== want };
+    return { ...base, state: 'lowClean', proposal, clamped: next !== want, limited };
   },
+
+  // ---------- Pico o VU ----------
+  /** La vista general solo da el pico de cada bloque de 125 muestras: la energía sale alta. Medido contra el
+   *  RMS real de 300 ms de los WAV (voz +2,0, acústica +1,0, mezcla +0,3 dB): −1 dB deja ±1 dB. */
+  VU_CORR_DB: -1,
+  /** Nombres de pista que piden medir por pico (batería y percusión); el resto, por VU. */
+  PEAK_WORDS: /kick|bombo|snare|caja|redo|tom\b|toms|hi-?hat|\bhh\b|charles|plato|cymbal|crash|ride|overhead|\boh\b|room|drum|bater|perc|clap|palmas|shaker|tambor|pandero|conga|bongo|cajon|cajón|cowbell|808|909/i,
+
+  /** Modo automático por el nombre: 'peak' | 'vu'. */
+  autoMode: (name) => (AddOnLogic.PEAK_WORDS.test(String(name ?? '')) ? 'peak' : 'vu'),
+
+  /** Objetivo VU en dBFS (0 VU = referencia) y techo de pico para no saturar al subir por VU. */
+  vuRef: () => AddOnLogic.config().common.vu_referencia_dBFS ?? -18,
+  peakCeiling: () => AddOnLogic.config().common.techo_pico_dBFS ?? -6,
 
   /** Colores por estado, para la pantalla. */
   stateColor(state) {

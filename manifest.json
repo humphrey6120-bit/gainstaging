@@ -2,7 +2,7 @@
     "package_name": "Gain Staging",
     "id": "com.juanbru.gainstaging",
     "title": "Gain Staging",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "manufacturer": "Juan Bru",
     "description": "Analyses each track's peak, average level and noise, proposes the input trim for the chosen preset and applies it per track or to the whole session, in a single undo step.",
     "categories": [

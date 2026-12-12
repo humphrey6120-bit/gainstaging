@@ -13,6 +13,8 @@ const GS_CONFIG = {
     semaforo_ambar_dBFS: -6,
     semaforo_rojo_dBFS: -3,
     snr_minima_para_subir_dB: 45,
+    vu_referencia_dBFS: -18,
+    techo_pico_dBFS: -6,
     // Rango del trim de entrada de LUNA (Mixing in LUNA, fila Utility).
     trim_min_dB: -144,
     trim_max_dB: 12,
