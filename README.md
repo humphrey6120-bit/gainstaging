@@ -53,8 +53,9 @@ You can stop halfway and carry on another day:
 - **Applied trims are part of your LUNA session.** Save the session and they stay, even with the
   add-on closed or on another computer. When you open Gain Staging again it re-analyses the tracks
   with their current trims, so the tracks you already set show as OK and it only proposes what is left.
-- **The add-on's own settings are kept on your computer**: the chosen preset, your Custom values, the
-  table filter and the interface input, plus, for each session, the tracks you excluded, the
+- **Your settings are kept in LUNA's own preferences**: the chosen preset, your Custom values, the
+  table filter, the interface input and the language. Updating Gain Staging doesn't reset them.
+- **For each session**, the add-on also remembers on your computer the tracks you excluded, the
   Peak/VU modes you changed by hand and the bus you picked.
 - On a different computer the trims come with the session, but those settings start from their
   defaults (Peak/VU from the track names, every track included).
