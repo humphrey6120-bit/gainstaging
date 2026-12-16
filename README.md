@@ -60,6 +60,16 @@ You can stop halfway and carry on another day:
 - On a different computer the trims come with the session, but those settings start from their
   defaults (Peak/VU from the track names, every track included).
 
+### What's new
+
+**1.2.1**
+- Your settings are kept in LUNA, so updating the add-on doesn't reset them.
+- The tutorial doesn't come back after an update once you have closed it.
+- Built with the LUNA Builder SDK 3.1.3, for LUNA 3.1.3.
+
+**1.2.0**
+- Peak or VU per track, picked from the track name; click to change it.
+
 ### Installing
 
 Download **`gainstaging.lunaaddon`** from the [latest release](https://github.com/humphrey6120-bit/gainstaging/releases/latest) and double-click it; LUNA asks to
