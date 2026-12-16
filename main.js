@@ -32,7 +32,7 @@ const store = {
 // add-on. localStorage sigue siendo la copia rápida que se lee al abrir; LUNA guarda un registro `prefs`
 // con las claves globales (SYNCED). Al conectar, si LUNA tiene valores que aquí faltan o difieren (tras una
 // actualización), se copian y se recarga la página una vez para aplicarlos; las que solo había aquí se suben.
-const SYNCED = (name) => ['preset', 'custom', 'filter', 'input', 'lang'].includes(name);
+const SYNCED = (name) => ['preset', 'custom', 'filter', 'input', 'lang', 'tourSeen'].includes(name);
 let lunaPrefs = null;
 let prefsTimer = 0;
 const prefsDirty = new Set(); // cambiadas en esta página antes de conectar: no las pisa LUNA
@@ -743,6 +743,7 @@ let tour;
 function initTour() {
   tour = Tour.create({
     t, storageKey: `${ID}.tourSeen`, accent: '#4fb8a4',
+    onEnd: () => { prefsDirty.add('tourSeen'); savePrefs(); }, // visto también en LUNA: tras actualizar no vuelve a salir
     steps: [{ sel: ['.cards'] }, { sel: ['.summary'] }, { sel: ['.table'] }, { sel: ['#mMaster'], up: 'section' }, { sel: ['#presets'], up: 'section' },
       { sel: ['#objectives'], up: 'section' }, { sel: ['#warns'], up: 'section' }, { sel: ['.actions'] }, { sel: ['#remeasure', '#lang', '.tourHelp'] }],
   });
