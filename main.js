@@ -22,8 +22,63 @@ const ID = 'com.juanbru.gainstaging';
 const t = (k, p) => I18N.t(k, fmtParams(p));
 const store = {
   get(n, fb) { try { return localStorage.getItem(`${ID}.${n}`) ?? fb; } catch { return fb; } },
-  set(n, v) { try { localStorage.setItem(`${ID}.${n}`, String(v)); } catch {} },
+  set(n, v) {
+    try { localStorage.setItem(`${ID}.${n}`, String(v)); } catch {}
+    if (SYNCED(n)) { prefsDirty.add(n); savePrefs(); }
+  },
 };
+
+// Preferencias también en LUNA (luna.storage, SDK 3.1.3): localStorage puede vaciarse al actualizar el
+// add-on. localStorage sigue siendo la copia rápida que se lee al abrir; LUNA guarda un registro `prefs`
+// con las claves globales (SYNCED). Al conectar, si LUNA tiene valores que aquí faltan o difieren (tras una
+// actualización), se copian y se recarga la página una vez para aplicarlos; las que solo había aquí se suben.
+const SYNCED = (name) => ['preset', 'custom', 'filter', 'input', 'lang', 'tourSeen'].includes(name);
+let lunaPrefs = null;
+let prefsTimer = 0;
+const prefsDirty = new Set(); // cambiadas en esta página antes de conectar: no las pisa LUNA
+function localPrefs() {
+  const out = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(`${ID}.`) && SYNCED(k.slice(ID.length + 1))) out[k.slice(ID.length + 1)] = localStorage.getItem(k);
+    }
+  } catch {}
+  return out;
+}
+function flushPrefs() {
+  clearTimeout(prefsTimer);
+  prefsTimer = 0;
+  if (lunaPrefs) lunaPrefs.set('prefs', localPrefs()).catch(() => {});
+}
+function savePrefs() {
+  if (!lunaPrefs) return;
+  clearTimeout(prefsTimer);
+  prefsTimer = setTimeout(flushPrefs, 300);
+}
+/** Lee las preferencias guardadas en LUNA. Devuelve true si va a recargar la página para aplicarlas. */
+async function syncPrefs() {
+  let changed = false;
+  try {
+    const ctx = luna.storage.context(ID);
+    const saved = await ctx.get('prefs');
+    if (saved && typeof saved === 'object') {
+      for (const [k, v] of Object.entries(saved)) {
+        if (!SYNCED(k) || typeof v !== 'string' || prefsDirty.has(k)) continue;
+        try { if (localStorage.getItem(`${ID}.${k}`) !== v) { localStorage.setItem(`${ID}.${k}`, v); changed = true; } } catch {}
+      }
+    }
+    lunaPrefs = ctx;
+    await ctx.set('prefs', localPrefs());
+  } catch { lunaPrefs = null; return false; } // sin luna.storage: se queda con localStorage
+  // Una sola recarga seguida: la marca solo queda puesta entre la recarga y la conexión siguiente.
+  let reloaded = false;
+  try { reloaded = sessionStorage.getItem(`${ID}.prefsReloaded`) === '1'; sessionStorage.removeItem(`${ID}.prefsReloaded`); } catch {}
+  if (!changed || reloaded) return false;
+  try { sessionStorage.setItem(`${ID}.prefsReloaded`, '1'); } catch {}
+  location.reload();
+  return true;
+}
 
 /** Números de los textos: enteros tal cual, el resto con un decimal y la coma del idioma. */
 function fmtParams(p = {}) {
@@ -688,6 +743,7 @@ let tour;
 function initTour() {
   tour = Tour.create({
     t, storageKey: `${ID}.tourSeen`, accent: '#4fb8a4',
+    onEnd: () => { prefsDirty.add('tourSeen'); savePrefs(); }, // visto también en LUNA: tras actualizar no vuelve a salir
     steps: [{ sel: ['.cards'] }, { sel: ['.summary'] }, { sel: ['.table'] }, { sel: ['#mMaster'], up: 'section' }, { sel: ['#presets'], up: 'section' },
       { sel: ['#objectives'], up: 'section' }, { sel: ['#warns'], up: 'section' }, { sel: ['.actions'] }, { sel: ['#remeasure', '#lang', '.tourHelp'] }],
   });
@@ -697,6 +753,7 @@ function initTour() {
 
 async function start() {
   I18N.init(ID);
+  I18N.onChange(() => { prefsDirty.add('lang'); savePrefs(); });
   I18N.apply();
   I18N.select($('lang'));
   initTour();
@@ -717,10 +774,12 @@ async function start() {
       await new Promise((r) => setTimeout(r, 1500));
     }
   }
+  if (await syncPrefs()) return;
+  window.addEventListener('pagehide', flushPrefs);
   Luna.bindShortcuts(luna);
   await luna.sessions.ready();
   luna.sessions.focused.onChange(bindSession);
-  luna.sessions.items.onChange(bindSession);
+  luna.sessions.onChange(bindSession);
   luna.status.onChange(() => { if (luna.status.value === 'disconnected') setStatus(() => t('reconnecting')); });
   await bindSession();
   await fillInputs();
