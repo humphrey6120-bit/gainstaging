@@ -62,6 +62,9 @@ You can stop halfway and carry on another day:
 
 ### What's new
 
+**1.2.4**
+- Version number update so UA Universe picks up the latest release. No change in how it works.
+
 **1.2.1**
 - Your settings are kept in LUNA, so updating the add-on doesn't reset them.
 - The tutorial doesn't come back after an update once you have closed it.
