@@ -439,7 +439,7 @@ describe('Preset Personalizado', () => {
   it('aparece al final de los presets, con los valores de partida', () => {
     L.setCustomValues(null);
     const ids = L.presets().map((p) => p.id);
-    expect(ids).toEqual(['trim', 'standard', 'mixmaster', 'custom']);
+    expect(ids).toEqual(['trim', 'standard', 'kickbass', 'mixmaster', 'custom']);
     expect(L.preset('custom')).toMatchObject({ pista_pico_objetivo_dBFS: -14, tolerancia_dB: 3, headroom_total_min_dB: 10, headroom_total_max_dB: 15, bus_headroom_dB: 3 });
     expect(L.defaultPresetId()).toBe('standard');
   });
@@ -499,5 +499,83 @@ describe('Pico o VU (9-12-2026)', () => {
   });
   it('sin dato de VU (análisis antiguo) mide por Pico', () => {
     expect(L.classify({ analysis: { clips: 1, peakDb: -20, rmsDb: -30, noiseDb: -100 }, trimDb: 0, mode: 'vu' }, P('standard')).mode).toBe('peak');
+  });
+});
+
+describe('Graves sostenidos (29-12-2026)', () => {
+  const P = (id) => L.preset(id);
+  const an = (peakDb, vuDb) => ({ clips: 1, peakDb, vuDb, rmsDb: vuDb - 3, noiseDb: -100 });
+  it('modo automático: órgano, B3, sub… → Graves; batería sigue en Pico; bajo y pad en VU', () => {
+    for (const n of ['B3', 'Hammond L', 'Organ', 'Órgano', 'Leslie Lo', 'Sub', 'Sub Bass', 'Drone']) expect(L.autoMode(n)).toBe('low');
+    for (const n of ['Sub Kick', 'Kick In']) expect(L.autoMode(n)).toBe('peak');
+    for (const n of ['Bass DI', 'Pad', 'Subtitle Vox']) expect(L.autoMode(n)).toBe('vu');
+  });
+  it('el clic pasa por los tres modos', () => {
+    expect([L.nextMode('peak'), L.nextMode('vu'), L.nextMode('low')]).toEqual(['vu', 'low', 'peak']);
+  });
+  it('entre −7 y −2 VU está bien: no propone nada (en VU propondría subir a 0)', () => {
+    const r = L.classify({ analysis: an(-14, -24), trimDb: 0, mode: 'low' }, P('standard')); // −6 VU
+    expect(r.state).toBe('inBand'); expect(r.proposal).toBe(null);
+    expect(L.classify({ analysis: an(-14, -24), trimDb: 0, mode: 'vu' }, P('standard')).proposal.trim).toBeCloseTo(6, 5);
+  });
+  it('por encima se baja a −2 VU; muy bajo se sube solo hasta −7 VU', () => {
+    const hot = L.classify({ analysis: an(-8, -14), trimDb: 0, mode: 'low' }, P('standard')); // +4 VU
+    expect(hot.state).toBe('high'); expect(hot.proposal.trim).toBeCloseTo(-6, 5);
+    const low = L.classify({ analysis: an(-25, -32), trimDb: 0, mode: 'low' }, P('standard')); // −14 VU
+    expect(low.state).toBe('lowClean'); expect(low.proposal.trim).toBeCloseTo(7, 5);
+  });
+  it('la banda sigue a la calibración del VU (−14 dBFS = 0 VU)', () => {
+    L.setVuRef(-14);
+    try { expect(L.classify({ analysis: an(-14, -24), trimDb: 0, mode: 'low' }, P('standard')).proposal.trim).toBeCloseTo(3, 5); }
+    finally { L.setVuRef(null); }
+  });
+  it('sin dato de VU mide por Pico', () => {
+    expect(L.classify({ analysis: { clips: 1, peakDb: -20, rmsDb: -30, noiseDb: -100 }, trimDb: 0, mode: 'low' }, P('standard')).mode).toBe('peak');
+  });
+});
+
+describe('Preset «Bombo y bajo»', () => {
+  // Pista sintética: un tono de amplitud `amp` que suena en los tramos de `beats` (en negras).
+  const tl = (amp, beats) => {
+    const t = L.createTimeline(); L.timelineRate(t, 2 * Luna.TICKS_PER_BEAT); // 120 BPM
+    for (const b of beats) for (let k = 0; k < 400; k++) L.timelineAdd(t, b * Luna.TICKS_PER_BEAT + (k / 400) * Luna.TICKS_PER_BEAT, amp);
+    return t;
+  };
+  const beats = Array.from({ length: 32 }, (_, i) => i);
+  const row = (id, name, amp, peakDb, trimDb = 0) => ({ id, name, trimDb, excluded: false, analysis: { peakDb, timeline: tl(amp, beats) } });
+  const P = { kick_vu: -7, kickbass_vu: -5 };
+  it('papeles por el nombre', () => {
+    expect(['Kick In', 'Bombo', 'Snare Top', 'OH L', 'Bass DI', 'Bajo amp', 'Shaker', 'Voz'].map(L.kbRole)).toEqual(['kick', 'kick', 'drum', 'drum', 'bass', 'bass', null, null]);
+  });
+  it('la suma de dos pistas iguales sube 3 dB', () => {
+    const a = tl(0.1, beats);
+    expect(L.vuTogether([{ timeline: a, gainDb: 0 }, { timeline: a, gainDb: 0 }]) - L.vuTogether([{ timeline: a, gainDb: 0 }])).toBeCloseTo(3.01, 1);
+  });
+  it('batería con un mismo cambio hasta −7 VU; bajo hasta bombo + bajo −5 VU', () => {
+    L.setVuRef(-18);
+    const rows = [row('k', 'Kick', 0.2, -20), row('s', 'Snare', 0.3, -16, 2), row('b', 'Bass', 0.05, -30)];
+    const pl = L.kickBassPlan(rows, P);
+    expect(pl.kickVu).toBeCloseTo(-7, 0);
+    expect(pl.togetherVu).toBeCloseTo(-5, 0);
+    expect(pl.want.get('s') - 2).toBeCloseTo(pl.want.get('k'), 5); // la caja se mueve lo mismo que el bombo
+    expect(pl.limited.size).toBe(0);
+  });
+  it('con calibración −14 todo queda 4 dB más alto', () => {
+    const rows = [row('k', 'Kick', 0.2, -20), row('b', 'Bass', 0.05, -30)];
+    L.setVuRef(-18); const a = L.kickBassPlan(rows, P);
+    L.setVuRef(-14); const b = L.kickBassPlan(rows, P);
+    L.setVuRef(null);
+    expect(b.want.get('k') - a.want.get('k')).toBeCloseTo(4, 1);
+    expect(b.want.get('b') - a.want.get('b')).toBeCloseTo(4, 1);
+  });
+  it('el pico manda: la batería no pasa del techo', () => {
+    const pl = L.kickBassPlan([row('k', 'Kick', 0.02, -30), row('o', 'Overhead', 0.01, -8)], P);
+    expect(pl.want.get('o')).toBeCloseTo(L.peakCeiling() + 8, 5);
+    expect(pl.limited.has('k')).toBe(true);
+  });
+  it('sin bombo no hay plan; classify obedece al plan', () => {
+    expect(L.kickBassPlan([row('b', 'Bass', 0.05, -30)], P)).toBeNull();
+    const r = L.classify({ analysis: { clips: 1, peakDb: -20, vuDb: -25, rmsDb: -26, noiseDb: -90 }, trimDb: 0, mode: 'peak', want: -4 }, L.preset('kickbass'));
+    expect(r.proposal.trim).toBe(-4);
   });
 });

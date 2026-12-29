@@ -2,11 +2,12 @@
     "package_name": "Gain Staging",
     "id": "com.juanbru.gainstaging",
     "title": "Gain Staging",
-    "version": "1.2.4",
+    "version": "1.4.0",
     "manufacturer": "Juan Bru",
-    "description": "Analyses each track's peak, average level and noise, proposes the input trim for the chosen preset and applies it per track or to the whole session, in a single undo step.",
+    "description": "Sets every track's input trim before you mix: drums by peak, the rest by VU (0 VU = −18 dBFS), per track or the whole session in one undo step.",
     "categories": [
-        "Mixing & Mastering"
+        "Mixing & Mastering",
+        "Workflow"
     ],
     "sdk_version": "3.1.3",
     "min_luna_version": "3.1.2",

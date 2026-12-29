@@ -154,6 +154,7 @@ const AddOnLogic = {
     if (preset.headroom_total_min_dB != null) rows.push({ key: 'objHeadroom', value: `${f(preset.headroom_total_min_dB)}–${f(preset.headroom_total_max_dB)} dB` });
     if (preset.mezcla_pico_min_dBFS != null) rows.push({ key: 'objMixPeak', value: `${fmt(preset.mezcla_pico_min_dBFS, 0)} … ${fmt(preset.mezcla_pico_max_dBFS, 0)} dBFS` });
     if (preset.master_limitador_reduccion_dB != null) rows.push({ key: 'objLimiter', value: `${fmt(preset.master_limitador_reduccion_dB, 1)} dB` });
+    if (preset.kick_vu != null) rows.push({ key: 'objKick', value: `${fmt(preset.kick_vu, 0)} VU · ${fmt(preset.kickbass_vu, 0)} VU` });
     rows.push({ key: 'objVu', value: `0 VU = ${fmt(AddOnLogic.vuRef(), 0)} dBFS · ≤ ${fmt(AddOnLogic.peakCeiling(), 0)} dBFS` });
     rows.push({ key: 'objSnr', value: `${fmt(c.snr_minima_para_subir_dB, 0)} dB` });
     rows.push({ key: 'objFaders', value: preset.faders_referencia === 'unidad' ? 'valFadersUnity' : 'valFadersFree' });
@@ -285,6 +286,7 @@ const AddOnLogic = {
     await lane.clips.load();
     const acc = AddOnLogic.createAccumulator();
     const pairNs = Luna.OVERVIEW_PAIR_NS ?? (125 / 48000) * 1e9;
+    const tl = AddOnLogic.createTimeline();
     let clips = 0;
     for (const c of lane.clips.items) {
       if (c.muted?.value === true) continue;
@@ -307,6 +309,10 @@ const AddOnLogic = {
       const fixed = Luna.dbToGain(c.gain?.value ?? 0);
       const i0 = i0of(audio);
       const i1 = i1of(audio);
+      // Dónde suena cada bloque en la línea de tiempo (ticks): reparto lineal del clip (exacto con tempo fijo).
+      const cs = c.start?.value ?? 0, ce = c.stop?.value ?? cs, span = Math.max(1, i1 - i0);
+      const tickOf = Number.isFinite(cs) && ce > cs ? (idx) => cs + ((idx - i0) / span) * (ce - cs) : null;
+      if (tickOf) AddOnLogic.timelineRate(tl, (ce - cs) / ((audio.stopNs - audio.startNs) / 1e9));
       for (let idx = i0; idx < i1; idx += 4096) {
         const page = first ?? await readPage(audio.source, idx, Math.min(4096, i1 - idx)).catch(() => null);
         first = null;
@@ -317,11 +323,101 @@ const AddOnLogic = {
           // Con envolvente: la ganancia en el centro del bloque de 125 muestras.
           const gain = curve ? Luna.dbToGain(curve((idx + i + 0.5) * pairNs) ?? 0) : fixed;
           AddOnLogic.addPair(acc, p * gain);
+          if (tickOf) AddOnLogic.timelineAdd(tl, tickOf(idx + i), p * gain);
         }
       }
       AddOnLogic.closeWindow(acc); // una ventana no cruza de un clip a otro
     }
-    return { clips, ...AddOnLogic.accResult(acc) };
+    return { clips, ...AddOnLogic.accResult(acc), timeline: tl };
+  },
+
+  // ---------- Línea de tiempo (bombo + bajo sumados, preset «Bombo y bajo») ----------
+  /** Tramos de 1/16 de negra: energía media de los bloques que caen en cada uno. */
+  TL_TICKS: (globalThis.Luna?.TICKS_PER_BEAT ?? 960) / 16,
+  createTimeline: () => ({ sum: new Map(), n: new Map(), ticksPerSec: [] }),
+  timelineRate(tl, tps) { if (Number.isFinite(tps) && tps > 0) tl.ticksPerSec.push(tps); },
+  timelineAdd(tl, tick, p) {
+    const b = Math.floor(tick / AddOnLogic.TL_TICKS);
+    tl.sum.set(b, (tl.sum.get(b) ?? 0) + (p * p) / 2);
+    tl.n.set(b, (tl.n.get(b) ?? 0) + 1);
+  },
+  /**
+   * VU ≈ (en dBFS, como analysis.vuDb) de varias pistas sonando juntas: [{ timeline, gainDb }]. Las energías
+   * se suman tramo a tramo (señales distintas: suma de potencias) y se busca el máximo en 300 ms.
+   */
+  vuTogether(parts) {
+    const all = new Map();
+    let tps = [];
+    for (const { timeline: tl, gainDb } of parts) {
+      if (!tl) continue;
+      const g = Math.pow(10, (gainDb ?? 0) / 10);
+      for (const [b, s] of tl.sum) all.set(b, (all.get(b) ?? 0) + (g * s) / tl.n.get(b));
+      tps = tps.concat(tl.ticksPerSec);
+    }
+    if (!all.size) return -Infinity;
+    tps.sort((a, b) => a - b);
+    const perSec = tps.length ? tps[Math.floor(tps.length / 2)] : 2 * (globalThis.Luna?.TICKS_PER_BEAT ?? 960);
+    const k = Math.max(1, Math.round((0.3 * perSec) / AddOnLogic.TL_TICKS));
+    const keys = [...all.keys()].sort((a, b) => a - b), lo = keys[0], hi = keys.at(-1);
+    let best = 0, run = 0;
+    for (let b = lo; b <= hi; b++) {
+      run += (all.get(b) ?? 0) - (b - k >= lo ? all.get(b - k) ?? 0 : 0);
+      best = Math.max(best, run / Math.min(k, b - lo + 1));
+    }
+    return best > 0 ? 10 * Math.log10(best) + 10 * Math.log10(2) + AddOnLogic.VU_CORR_DB : -Infinity;
+  },
+
+  /** Papel en el preset «Bombo y bajo»: 'kick' | 'drum' (resto de la batería) | 'bass' | null. */
+  KICK_WORDS: /kick|bombo|\bbd\b|bass ?drum/i,
+  KIT_WORDS: /kick|bombo|\bbd\b|bass ?drum|snare|caja|redo|\btom|hi-?hat|\bhh\b|charles|plato|cymbal|crash|ride|overhead|\boh\b|room|drum|bater/i,
+  BASS_WORDS: /bass|bajo|\bbs\b|baixo|basse|basso/i,
+  kbRole(name) {
+    const n = String(name ?? '');
+    if (AddOnLogic.KICK_WORDS.test(n)) return 'kick';
+    if (AddOnLogic.KIT_WORDS.test(n)) return 'drum';
+    if (AddOnLogic.BASS_WORDS.test(n)) return 'bass';
+    return null;
+  },
+
+  /**
+   * Preset «Bombo y bajo» (método VU con bombo y bajo): toda la batería sube o baja LO MISMO (se conserva el
+   * balance de la grabación) hasta que el bombo marque `kick_vu` (−7 VU); luego el bajo, hasta que bombo y
+   * bajo juntos marquen `kickbass_vu` (−5 VU). Ninguna pista pasa del techo de pico. rows: [{ id, name,
+   * analysis, trimDb, excluded }]. Devuelve { want: Map(id → trim), limited: Set(id), roles: Map(id → papel),
+   * kickVu, togetherVu } (VU con los trims propuestos) o null si no hay bombo.
+   */
+  kickBassPlan(rows, preset) {
+    const ref = AddOnLogic.vuRef(), ceil = AddOnLogic.peakCeiling();
+    const ok = rows.filter((r) => !r.excluded && r.analysis?.timeline && Number.isFinite(r.analysis.peakDb) && r.trimDb !== undefined);
+    const roles = new Map(ok.map((r) => [r.id, AddOnLogic.kbRole(r.name)]).filter(([, v]) => v));
+    const of = (role) => ok.filter((r) => roles.get(r.id) === role);
+    const kicks = of('kick'), kit = [...kicks, ...of('drum')], basses = of('bass');
+    if (!kicks.length) return null;
+    const round = (x) => Math.round(x * 10) / 10;
+    const vu = (list, d) => AddOnLogic.vuTogether(list.map((r) => ({ timeline: r.analysis.timeline, gainDb: (r.trimDb ?? 0) + (d.get(r) ?? 0) })));
+    const want = new Map(), limited = new Set();
+    // Batería: un solo cambio para todas.
+    const zero = new Map();
+    let dk = ref + (preset.kick_vu ?? -7) - vu(kicks, zero);
+    const room = Math.min(...kit.map((r) => ceil - (r.analysis.peakDb + r.trimDb)));
+    if (dk > room) { dk = room; kit.forEach((r) => limited.add(r.id)); }
+    dk = round(dk);
+    const dMap = new Map(kit.map((r) => [r, dk]));
+    for (const r of kit) want.set(r.id, AddOnLogic.clampTrim(r.trimDb + dk));
+    // Bajo: el cambio que deja bombo + bajo en el objetivo (la suma crece con el bajo: bisección).
+    if (basses.length) {
+      const goal = ref + (preset.kickbass_vu ?? -5);
+      const at = (db) => vu([...kicks, ...basses], new Map([...kicks.map((r) => [r, dk]), ...basses.map((r) => [r, db])]));
+      let lo = -60, hi = 30;
+      if (at(lo) >= goal) hi = lo; // el bombo solo ya llega: el bajo, lo más bajo posible
+      for (let i = 0; i < 40 && hi > lo; i++) { const m = (lo + hi) / 2; if (at(m) < goal) lo = m; else hi = m; }
+      let db = hi;
+      const broom = Math.min(...basses.map((r) => ceil - (r.analysis.peakDb + r.trimDb)));
+      if (db > broom) { db = broom; basses.forEach((r) => limited.add(r.id)); }
+      db = round(db);
+      for (const r of basses) { want.set(r.id, AddOnLogic.clampTrim(r.trimDb + db)); dMap.set(r, db); }
+    }
+    return { want, limited, roles, kickVu: vu(kicks, dMap) - ref, togetherVu: basses.length ? vu([...kicks, ...basses], dMap) - ref : null };
   },
 
   // ---------- Trim ----------
@@ -364,7 +460,7 @@ const AddOnLogic = {
     const c = AddOnLogic.config().common;
     const a = row.analysis;
     const trim = row.trimDb ?? 0;
-    const mode = row.mode === 'vu' && Number.isFinite(a?.vuDb) ? 'vu' : 'peak';
+    const mode = (row.mode === 'vu' || row.mode === 'low') && Number.isFinite(a?.vuDb) ? row.mode : 'peak';
     const base = {
       mode,
       vuNow: a && Number.isFinite(a.vuDb) ? a.vuDb + trim - AddOnLogic.vuRef() : -Infinity, // en VU
@@ -381,14 +477,24 @@ const AddOnLogic = {
     if (row.trimDb === undefined) return { ...base, state: 'noTrim' };
     // Pico: el pico de la pista al objetivo del preset. VU: la aguja máxima a 0 VU, sin que el pico pase
     // del techo (con ese margen, los picos entre muestras tampoco llegan a 0 dBFS).
-    const vu = mode === 'vu';
+    const vu = mode !== 'peak';
     const target = vu ? AddOnLogic.vuRef() : AddOnLogic.targetPeak(preset);
     const level = vu ? a.vuDb : a.peakDb;
     let want = Math.round((target - level) * 10) / 10;
     let limited = false;
+    // Graves sostenidos (órgano, sub…): bien entre −7 y −2 VU. Por encima se baja a −2 VU; por debajo solo
+    // se sube hasta −7 VU: los graves gastan mucho margen y no hay que llevarlos a 0 VU.
+    if (mode === 'low') {
+      const [lo, hi] = AddOnLogic.LOW_BAND_VU;
+      const now = a.vuDb + trim - AddOnLogic.vuRef();
+      if (!Number.isFinite(row.want) && now >= lo && now <= hi) return { ...base, state: 'inBand' };
+      want = Math.round((target + (now > hi ? hi : lo) - level) * 10) / 10;
+    }
     if (vu && a.peakDb + want > AddOnLogic.peakCeiling()) { want = Math.round((AddOnLogic.peakCeiling() - a.peakDb) * 10) / 10; limited = true; }
+    if (Number.isFinite(row.want)) { want = row.want; limited = !!row.wantLimited; } // preset «Bombo y bajo»: lo decide el plan de grupo
     const diff = want - trim;
-    if (Math.abs(diff) <= AddOnLogic.tolerance(preset)) return { ...base, state: 'inBand', limited };
+    const ownBand = mode === 'low' && !Number.isFinite(row.want); // la banda de Graves ya es su tolerancia
+    if (Math.abs(diff) <= (ownBand ? 0.05 : AddOnLogic.tolerance(preset))) return { ...base, state: 'inBand', limited };
     const next = AddOnLogic.clampTrim(want);
     const proposal = { trim: next, delta: Math.round((next - trim) * 10) / 10 };
     if (diff < 0) return { ...base, state: 'high', proposal, clamped: next !== want, limited };
@@ -404,11 +510,24 @@ const AddOnLogic = {
   /** Nombres de pista que piden medir por pico (batería y percusión); el resto, por VU. */
   PEAK_WORDS: /kick|bombo|snare|caja|redo|tom\b|toms|hi-?hat|\bhh\b|charles|plato|cymbal|crash|ride|overhead|\boh\b|room|drum|bater|perc|clap|palmas|shaker|tambor|pandero|conga|bongo|cajon|cajón|cowbell|808|909/i,
 
-  /** Modo automático por el nombre: 'peak' | 'vu'. */
-  autoMode: (name) => (AddOnLogic.PEAK_WORDS.test(String(name ?? '')) ? 'peak' : 'vu'),
+  /** Graves sostenidos que no se suben a 0 VU (órgano, B3, sub, drone); se miden por VU con su propia banda. */
+  LOW_WORDS: /\bb-?3\b|hammond|organ|[óo]rgano|leslie|\bsub\b|sub ?bass|drone/i,
+  /** Banda de los graves sostenidos, en VU (con 0 VU = −18 dBFS: de −25 a −20 dBFS). */
+  LOW_BAND_VU: [-7, -2],
+
+  /** Modo automático por el nombre: 'peak' | 'vu' | 'low'. */
+  autoMode: (name) => {
+    const n = String(name ?? '');
+    return AddOnLogic.PEAK_WORDS.test(n) ? 'peak' : AddOnLogic.LOW_WORDS.test(n) ? 'low' : 'vu';
+  },
+  /** Siguiente modo al hacer clic en la pastilla. */
+  nextMode: (m) => ({ peak: 'vu', vu: 'low', low: 'peak' })[m] ?? 'peak',
 
   /** Objetivo VU en dBFS (0 VU = referencia) y techo de pico para no saturar al subir por VU. */
-  vuRef: () => AddOnLogic.config().common.vu_referencia_dBFS ?? -18,
+  vuRef: () => AddOnLogic._vuRef ?? AddOnLogic.config().common.vu_referencia_dBFS ?? -18,
+  /** Calibración del VU elegida en la pantalla: −18 (por defecto) o −14 dBFS = 0 VU. */
+  VU_REFS: [-18, -14],
+  setVuRef(v) { AddOnLogic._vuRef = AddOnLogic.VU_REFS.includes(Number(v)) ? Number(v) : null; },
   peakCeiling: () => AddOnLogic.config().common.techo_pico_dBFS ?? -6,
 
   /** Colores por estado, para la pantalla. */

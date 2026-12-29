@@ -60,6 +60,7 @@
     td.num.vu:not(.on), td.num.pk:not(.on):not(.c-red):not(.c-amber) { color: var(--dim); } td.num.on { font-weight: 600; }
     .modeBtn { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 9px; border: 1px solid #3a3a42; background: #26262c; color: #c9c9ce; cursor: pointer; }
     .modeBtn.vu { border-color: #4a7bd0; color: #9cc0ff; } .modeBtn.peak { border-color: #b98a2e; color: #f0c56a; }
+    .modeBtn.low { border-color: #7a5bc0; color: #c3a9ff; }
     .modeBtn.set { box-shadow: inset 0 0 0 1px currentColor; }
     th { text-align: left; font-weight: 400; color: var(--dim); padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
     td { padding: 11px 12px; border-bottom: 1px solid #222228; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -107,6 +108,9 @@
     .custom input:focus { outline: none; border-color: #e8e8ea; }
     .custom .help { grid-column: 1 / -1; color: var(--dim); font-size: 11px; margin: 2px 0 0; }
     .custom button { grid-column: 1 / -1; padding: 6px; font-size: 12px; color: #c9c9ce; }
+    .vucal { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: #c9c9ce; }
+    .vucal select { font: inherit; color: inherit; background: #222228; border: 1px solid #3a3a42; border-radius: 5px; padding: 2px 4px; }
+    .kbinfo { margin-top: 6px; font-size: 12px; color: #c9c9ce; line-height: 1.35; }
     .presets button.on { border-color: #e8e8ea; color: var(--text); font-weight: 600; }
     dl { margin: 0; display: grid; grid-template-columns: 1fr auto; row-gap: 8px; column-gap: 10px; }
     dt { color: #b5b5bc; } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
@@ -214,6 +218,8 @@
         <h2 data-i18n="preset"></h2>
         <div class="presets" id="presets"></div>
         <div class="custom" id="customForm" hidden></div>
+        <label class="vucal"><span data-i18n="vuCal"></span> <select id="vuCal" data-i18n-title="vuCalTip"></select></label>
+        <div class="kbinfo" id="kbInfo" hidden></div>
       </section>
       <section>
         <h2 data-i18n="objectives"></h2>
@@ -238,12 +244,12 @@
     <div class="btns"><button id="confirmCancel" data-i18n="cancel"></button><button class="ok" id="confirmOk"></button></div>
   </dialog>
 
-  <script src="vendor/luna.global.js?v=1.2.1"></script>
-  <script src="i18n.js?v=1.2.1"></script>
-  <script src="strings.js?v=1.2.1"></script>
-  <script src="presets.js?v=1.2.1"></script>
-  <script src="logic.js?v=1.2.1"></script>
-  <script src="tour.js?v=1.2.1"></script>
-  <script src="main.js?v=1.2.1"></script>
+  <script src="vendor/luna.global.js?v=1.4.0"></script>
+  <script src="i18n.js?v=1.4.0"></script>
+  <script src="strings.js?v=1.4.0"></script>
+  <script src="presets.js?v=1.4.0"></script>
+  <script src="logic.js?v=1.4.0"></script>
+  <script src="tour.js?v=1.4.0"></script>
+  <script src="main.js?v=1.4.0"></script>
 </body>
 </html>

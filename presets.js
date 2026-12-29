@@ -45,6 +45,17 @@ const GS_CONFIG = {
       headroom_total_max_dB: 15,
     },
     {
+      // Método VU con bombo y bajo (28-12-2026): la batería entera
+      // con un mismo cambio hasta bombo −7 VU; bajo hasta bombo + bajo −5 VU; el resto, a 0 VU como Estándar.
+      id: 'kickbass',
+      nameKey: 'presetKickBass',
+      pista_pico_objetivo_dBFS: -14,
+      kick_vu: -7,
+      kickbass_vu: -5,
+      headroom_total_min_dB: 10,
+      headroom_total_max_dB: 15,
+    },
+    {
       id: 'mixmaster',
       nameKey: 'presetMix',
       bateria_pico_inicial_dBFS: -10,

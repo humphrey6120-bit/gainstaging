@@ -1,6 +1,6 @@
 # Gain Staging
 
-Set every track's input level in LUNA before you mix. Gain Staging reads each track's peak, average level and noise without playing the session, proposes the input trim for the preset you choose and applies it to one track or the whole session in a single undo step. It then checks the master while you play.
+Free. Sets every track's input trim before you mix, without playing the session: drums by their peak, vocals, bass, guitars and keys by their VU level (0 VU = −18 dBFS). Pick a preset and apply it to one track or the whole session in one undo step; then it checks the master while you play.
 
 ![Gain Staging analysing a 30-track session: per-track peak, RMS, noise, status and trim proposal, with the master row, live meters and the Standard preset](.github/screenshots/gain-staging-main.png)
 
@@ -13,6 +13,10 @@ Set every track's input level in LUNA before you mix. Gain Staging reads each tr
 - **Peak or VU per track**: drums and percussive tracks are judged by their peak, everything else by an
   approximate VU reading (loudest 300 ms, 0 VU = −18 dBFS). The mode is picked from the track name and
   you can change it with a click. Raising a track by VU never pushes its peak above −6 dBFS.
+- **Low mode** for sustained low end (organ, B3, sub, drone): fine between −7 and −2 VU and never
+  pushed up to 0 VU, because low end eats headroom.
+- **VU calibration**: 0 VU = −18 dBFS (the usual) or −14 dBFS (drives hardware-modelled plug-ins
+  harder).
 - **Master**: measures the real output peak while playing (after its plug-ins) and proposes how much to
   raise or lower its trim to land inside the preset's range.
 - **Live meters** for the master and for the track or bus selected in LUNA (one bar for mono, two for
@@ -29,6 +33,7 @@ Works with any interface LUNA uses (Apollo, or any other through Core Audio).
 |---|---|---|
 | **Standard** (default) | −14 dBFS | 10–15 dB headroom (peak between −15 and −10 dBFS) |
 | **Trim per track** | −15 dBFS | below −3 dBFS; 3 dB bus margin |
+| **Kick and bass** | the whole kit moves by one amount until the kick reads −7 VU; the bass until kick + bass read −5 VU; the rest as in Standard | 10–15 dB headroom |
 | **Mix and master** | −10 dBFS | peak between −6 and −3 dBFS |
 | **Custom** | your values | your values |
 
@@ -61,6 +66,18 @@ You can stop halfway and carry on another day:
   defaults (Peak/VU from the track names, every track included).
 
 ### What's new
+
+**1.4.0**
+- **Low** mode (third option next to Peak and VU) for organ, B3, sub and drone tracks: fine between
+  −7 and −2 VU, never raised to 0 VU.
+- The VU calibration help explains why another meter can read 1–2 dB differently (300 ms here, 400 or
+  500 ms on other meters).
+- Listed under Workflow as well as Mixing & Mastering.
+
+**1.3.0**
+- **Kick and bass** preset: the whole drum kit moves by the same amount (its balance doesn't change)
+  until the kick reads −7 VU, then the bass until kick and bass together read −5 VU.
+- **VU calibration**: 0 VU = −18 or −14 dBFS.
 
 **1.2.4**
 - Version number update so UA Universe picks up the latest release. No change in how it works.

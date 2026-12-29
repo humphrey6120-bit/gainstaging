@@ -94,6 +94,7 @@ let rows = []; // { track, name, bus, analysis, excluded }
 // Valores del preset Personalizado guardados en este equipo (se limpian al leerlos).
 try { L.setCustomValues(JSON.parse(store.get('custom', 'null'))); } catch { L.setCustomValues(null); }
 let presetId = store.get('preset', L.defaultPresetId());
+L.setVuRef(store.get('vuRef', null));
 let busy = false;
 let statusFn = () => t('connecting');
 let releases = [];   // escuchas de la sesión
@@ -171,13 +172,16 @@ async function analyzeAll() {
 }
 
 // ---------- Cálculo ----------
+let kbPlan = null; // preset «Bombo y bajo»: plan de grupo (batería con un mismo cambio, bajo con el bombo)
 function computed() {
   const p = preset();
+  kbPlan = p.kick_vu != null ? L.kickBassPlan(rows.map((r) => ({ id: r.track.id, name: r.name, analysis: r.analysis, trimDb: L.trimDb(r.track), excluded: r.excluded })), p) : null;
   return rows.map((r) => ({
     ...r,
     fader: r.track.gain.real.value,
     trim: L.trimDb(r.track),
-    result: L.classify({ analysis: r.analysis, trimDb: L.trimDb(r.track), excluded: r.excluded, mode: r.mode }, p),
+    kbRole: kbPlan?.roles.get(r.track.id) ?? null,
+    result: L.classify({ analysis: r.analysis, trimDb: L.trimDb(r.track), excluded: r.excluded, mode: r.mode, want: kbPlan?.want.get(r.track.id), wantLimited: kbPlan?.limited.has(r.track.id) }, p),
   }));
 }
 
@@ -189,11 +193,12 @@ function selectedIds() {
   return f ? [f.id] : [];
 }
 
-function proposalText(res) {
+function proposalText(res, role = null) {
   if (res.state === 'lowNoisy') return { cls: 'warn', text: t('propCheck') };
   if (!res.proposal || res.proposal.delta === 0) return { cls: 'none', text: t('propNone') };
   const d = Math.abs(res.proposal.delta);
-  return { cls: '', text: t(res.proposal.delta < 0 ? 'propDown' : 'propUp', { d }) + (res.limited ? ` · ${t('propLimited')}` : '') };
+  const grp = role === 'kick' || role === 'drum' ? ` · ${t('propDrumGroup')}` : role === 'bass' ? ` · ${t('propWithKick')}` : '';
+  return { cls: '', text: t(res.proposal.delta < 0 ? 'propDown' : 'propUp', { d }) + grp + (res.limited ? ` · ${t('propLimited')}` : '') };
 }
 
 /**
@@ -271,7 +276,7 @@ function render() {
     const res = r.result;
     const tr = document.createElement('tr');
     tr.className = `${res.state === 'excluded' ? 'excl' : ''} ${sel.has(r.track.id) ? 'sel' : ''}`;
-    const pr = proposalText(res);
+    const pr = proposalText(res, r.kbRole);
     const color = L.stateColor(res.state);
     tr.innerHTML = `<td class="chk"><input type="checkbox"></td><td class="name"></td><td class="bus"></td>
       <td class="mode"><button class="modeBtn"></button></td><td class="num pk"></td><td class="num vu"></td><td class="num rms"></td><td class="num noise"></td>
@@ -287,13 +292,13 @@ function render() {
     tr.querySelector('.pk').textContent = db1(res.peakNow);
     tr.querySelector('.pk').className = `num pk ${res.state !== 'excluded' && res.light !== 'green' ? `c-${res.light}` : ''}`;
     const mb = tr.querySelector('.modeBtn');
-    mb.textContent = t(res.mode === 'vu' ? 'modeVu' : 'modePeak');
+    mb.textContent = t({ vu: 'modeVu', low: 'modeLow' }[res.mode] ?? 'modePeak');
     mb.className = `modeBtn ${res.mode}${r.modeSet ? ' set' : ''}`;
     mb.title = t('modeTip');
-    mb.onclick = (e) => { e.stopPropagation(); const row = rows.find((x) => x.track === r.track); row.mode = row.mode === 'vu' ? 'peak' : 'vu'; row.modeSet = row.mode !== L.autoMode(row.name); saveModes(); render(); };
+    mb.onclick = (e) => { e.stopPropagation(); const row = rows.find((x) => x.track === r.track); row.mode = L.nextMode(row.mode); row.modeSet = row.mode !== L.autoMode(row.name); saveModes(); render(); };
     tr.querySelector('td.pk').classList.toggle('on', res.mode === 'peak');
     tr.querySelector('td.vu').textContent = Number.isFinite(res.vuNow) ? `${res.vuNow > 0 ? '+' : ''}${db1(res.vuNow)}` : '—';
-    tr.querySelector('td.vu').className = `num vu ${res.mode === 'vu' ? 'on' : ''}`;
+    tr.querySelector('td.vu').className = `num vu ${res.mode !== 'peak' ? 'on' : ''}`;
     tr.querySelector('.rms').textContent = db1(res.rmsNow);
     tr.querySelector('.noise').textContent = db1(res.noiseNow);
     tr.querySelector('.dot').textContent = t(`st_${res.state}`);
@@ -374,6 +379,13 @@ function renderPresets() {
     box.appendChild(b);
   }
   renderCustomForm();
+  // Calibración del VU (0 VU = −18 o −14 dBFS) y, con «Bombo y bajo», qué da lo propuesto.
+  const cal = $('vuCal');
+  cal.innerHTML = L.VU_REFS.map((v) => `<option value="${v}">${t('vuCalOpt', { v: I18N.num(v, 0) })}</option>`).join('');
+  cal.value = String(L.vuRef());
+  const info = $('kbInfo');
+  info.hidden = preset().kick_vu == null;
+  if (!info.hidden) info.textContent = !kbPlan ? t('kbNoKick') : kbPlan.togetherVu == null ? t('kbKickOnly', { k: I18N.num(kbPlan.kickVu, 1) }) : t('kbInfo', { k: I18N.num(kbPlan.kickVu, 1), kb: I18N.num(kbPlan.togetherVu, 1) });
 }
 
 // ---------- Preset Personalizado ----------
@@ -761,6 +773,7 @@ async function start() {
   $('remeasure').onclick = () => { resetHolds(); analyzeAll(); };
   $('filter').value = store.get('filter', 'all');
   $('filter').onchange = () => { store.set('filter', $('filter').value); render(); };
+  $('vuCal').onchange = () => { L.setVuRef($('vuCal').value); store.set('vuRef', $('vuCal').value); render(); };
   $('applyAll').onclick = confirmApplyAll;
   $('undo').onclick = async () => { try { await session?.undo(); } catch (e) { setStatus(() => t('errorMsg', { msg: e.message })); } };
   $('trimZero').onclick = trimZero;
