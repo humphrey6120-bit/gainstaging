@@ -27,7 +27,7 @@ Works with any interface LUNA uses (Apollo, or any other through Core Audio).
 
 ### Presets
 
-![The Custom preset: target peak per track, tolerance, master headroom range and bus margin](.github/screenshots/gain-staging-custom.png)
+![The Kick and bass preset: the whole kit lowered by one amount, limited by the loudest drum peak, and the bass trimmed so kick + bass read −5 VU](.github/screenshots/gain-staging-kick-bass.png)
 
 | Preset | Peak per track | Mix bus (master) |
 |---|---|---|

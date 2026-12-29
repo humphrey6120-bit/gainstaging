@@ -369,10 +369,10 @@ const AddOnLogic = {
 
   /** Papel en el preset «Bombo y bajo»: 'kick' | 'drum' (resto de la batería) | 'bass' | null. */
   KICK_WORDS: /kick|bombo|\bbd\b|bass ?drum/i,
-  KIT_WORDS: /kick|bombo|\bbd\b|bass ?drum|snare|caja|redo|\btom|hi-?hat|\bhh\b|charles|plato|cymbal|crash|ride|overhead|\boh\b|room|drum|bater/i,
+  KIT_WORDS: /kick|bombo|\bbd\b|bass ?drum|snare|caja|redo|\btom|hi-?hat|\bhh\b|charles|\bsn[rtb]?\b|\bsd\b|\bhats?\b|\bohs?\b|\brack|floor|\b(ft|ht|mt)\b|plato|cymbal|crash|ride|overhead|\boh\b|room|drum|bater/i,
   BASS_WORDS: /bass|bajo|\bbs\b|baixo|basse|basso/i,
   kbRole(name) {
-    const n = String(name ?? '');
+    const n = String(name ?? '').replace(/[_.]+/g, ' ');
     if (AddOnLogic.KICK_WORDS.test(n)) return 'kick';
     if (AddOnLogic.KIT_WORDS.test(n)) return 'drum';
     if (AddOnLogic.BASS_WORDS.test(n)) return 'bass';
@@ -493,7 +493,9 @@ const AddOnLogic = {
     if (vu && a.peakDb + want > AddOnLogic.peakCeiling()) { want = Math.round((AddOnLogic.peakCeiling() - a.peakDb) * 10) / 10; limited = true; }
     if (Number.isFinite(row.want)) { want = row.want; limited = !!row.wantLimited; } // preset «Bombo y bajo»: lo decide el plan de grupo
     const diff = want - trim;
-    const ownBand = mode === 'low' && !Number.isFinite(row.want); // la banda de Graves ya es su tolerancia
+    // Graves: su banda ya es su tolerancia. «Bombo y bajo»: el plan de grupo manda; si no, el texto de bombo +
+    // bajo diría un VU que la tabla no propone (bajo «sin cambio» con 1–2 dB de diferencia).
+    const ownBand = Number.isFinite(row.want) || mode === 'low';
     if (Math.abs(diff) <= (ownBand ? 0.05 : AddOnLogic.tolerance(preset))) return { ...base, state: 'inBand', limited };
     const next = AddOnLogic.clampTrim(want);
     const proposal = { trim: next, delta: Math.round((next - trim) * 10) / 10 };
@@ -508,17 +510,19 @@ const AddOnLogic = {
    *  RMS real de 300 ms de los WAV (voz +2,0, acústica +1,0, mezcla +0,3 dB): −1 dB deja ±1 dB. */
   VU_CORR_DB: -1,
   /** Nombres de pista que piden medir por pico (batería y percusión); el resto, por VU. */
-  PEAK_WORDS: /kick|bombo|snare|caja|redo|tom\b|toms|hi-?hat|\bhh\b|charles|plato|cymbal|crash|ride|overhead|\boh\b|room|drum|bater|perc|clap|palmas|shaker|tambor|pandero|conga|bongo|cajon|cajón|cowbell|808|909/i,
+  PEAK_WORDS: /kick|bombo|\bbd\b|\bkik\b|snare|caja|redo|tom\b|toms|hi-?hat|\bhh\b|charles|\bsn[rtb]?\b|\bsd\b|\bhats?\b|\bohs?\b|\brack|floor|\b(ft|ht|mt)\b|plato|cymbal|crash|ride|overhead|\boh\b|room|drum|bater|perc|clap|palmas|shaker|tambor|pandero|conga|bongo|cajon|cajón|cowbell|808|909/i,
 
   /** Graves sostenidos que no se suben a 0 VU (órgano, B3, sub, drone); se miden por VU con su propia banda. */
   LOW_WORDS: /\bb-?3\b|hammond|organ|[óo]rgano|leslie|\bsub\b|sub ?bass|drone/i,
+  /** «Sub» también es submezcla: los metales, cuerdas y voces nunca van a Graves («Horn Sub»). */
+  NOT_LOW_WORDS: /horn|brass|metal|sax|bone|trp|tpt|trumpet|trompeta|string|cuerda|vox|voc|voz|choir|coro/i,
   /** Banda de los graves sostenidos, en VU (con 0 VU = −18 dBFS: de −25 a −20 dBFS). */
   LOW_BAND_VU: [-7, -2],
 
   /** Modo automático por el nombre: 'peak' | 'vu' | 'low'. */
   autoMode: (name) => {
-    const n = String(name ?? '');
-    return AddOnLogic.PEAK_WORDS.test(n) ? 'peak' : AddOnLogic.LOW_WORDS.test(n) ? 'low' : 'vu';
+    const n = String(name ?? '').replace(/[_.]+/g, ' '); // «HH_03», «BD IN_03»: el guion bajo no corta palabra
+    return AddOnLogic.PEAK_WORDS.test(n) ? 'peak' : AddOnLogic.LOW_WORDS.test(n) && !AddOnLogic.NOT_LOW_WORDS.test(n) ? 'low' : 'vu';
   },
   /** Siguiente modo al hacer clic en la pastilla. */
   nextMode: (m) => ({ peak: 'vu', vu: 'low', low: 'peak' })[m] ?? 'peak',

@@ -2,7 +2,7 @@
     "package_name": "Gain Staging",
     "id": "com.juanbru.gainstaging",
     "title": "Gain Staging",
-    "version": "1.4.0",
+    "version": "1.4.3",
     "manufacturer": "Juan Bru",
     "description": "Sets every track's input trim before you mix: drums by peak, the rest by VU (0 VU = −18 dBFS), per track or the whole session in one undo step.",
     "categories": [

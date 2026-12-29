@@ -502,13 +502,27 @@ describe('Pico o VU (9-12-2026)', () => {
   });
 });
 
+describe('Nombres cortos de batería (29-12-2026)', () => {
+  it('BD IN_03, HH_03, OVH_HH (guion bajo) → Pico y batería', () => {
+    for (const n of ['BD IN_03', 'BD OUT_03', 'HH_03', 'OVH_HH']) { expect(L.autoMode(n), n).toBe('peak'); expect(L.kbRole(n), n).toBeTruthy(); }
+    for (const n of ['Abduction', 'Bdrop', 'ACC_C_01']) expect(L.autoMode(n), n).toBe('vu');
+  });
+  it('SnT, SnB, Rack, Floor, OHS, Hat, SD, FT → Pico y papel de batería', () => {
+    for (const n of ['3 SnT.e_01', '4 SnB.e_01', '5 Rack.e_01', '6 Floor.e_01', '7 OHS.e_01.L', '9 Hat.e_01', 'SD', 'FT']) {
+      expect(L.autoMode(n), n).toBe('peak'); expect(L.kbRole(n), n).toBe('drum');
+    }
+    for (const n of ['Lead Vox', 'Bass DI', 'Synth', 'Shaker Track', 'What Now']) expect(L.kbRole(n), n).not.toBe('drum');
+  });
+});
+
 describe('Graves sostenidos (29-12-2026)', () => {
   const P = (id) => L.preset(id);
   const an = (peakDb, vuDb) => ({ clips: 1, peakDb, vuDb, rmsDb: vuDb - 3, noiseDb: -100 });
   it('modo automático: órgano, B3, sub… → Graves; batería sigue en Pico; bajo y pad en VU', () => {
     for (const n of ['B3', 'Hammond L', 'Organ', 'Órgano', 'Leslie Lo', 'Sub', 'Sub Bass', 'Drone']) expect(L.autoMode(n)).toBe('low');
     for (const n of ['Sub Kick', 'Kick In']) expect(L.autoMode(n)).toBe('peak');
-    for (const n of ['Bass DI', 'Pad', 'Subtitle Vox']) expect(L.autoMode(n)).toBe('vu');
+    for (const n of ['Bass DI', 'Pad', 'Subtitle Vox', '45 Horn Sub.cm_01.L', 'Vox Sub', 'Strings Sub']) expect(L.autoMode(n), n).toBe('vu');
+    expect(L.autoMode('25 Organs_01')).toBe('low');
   });
   it('el clic pasa por los tres modos', () => {
     expect([L.nextMode('peak'), L.nextMode('vu'), L.nextMode('low')]).toEqual(['vu', 'low', 'peak']);
@@ -577,5 +591,11 @@ describe('Preset «Bombo y bajo»', () => {
     expect(L.kickBassPlan([row('b', 'Bass', 0.05, -30)], P)).toBeNull();
     const r = L.classify({ analysis: { clips: 1, peakDb: -20, vuDb: -25, rmsDb: -26, noiseDb: -90 }, trimDb: 0, mode: 'peak', want: -4 }, L.preset('kickbass'));
     expect(r.proposal.trim).toBe(-4);
+  });
+  it('un cambio del plan menor que la tolerancia también se propone (bajo «sin cambio» en Money Gallardo)', () => {
+    const r = L.classify({ analysis: { clips: 1, peakDb: -13, vuDb: -14, rmsDb: -27, noiseDb: -90 }, trimDb: 0, mode: 'vu', want: -1.6 }, L.preset('kickbass'));
+    expect(r.state).toBe('high'); expect(r.proposal.delta).toBe(-1.6);
+    const same = L.classify({ analysis: { clips: 1, peakDb: -13, vuDb: -14, rmsDb: -27, noiseDb: -90 }, trimDb: -1.6, mode: 'vu', want: -1.6 }, L.preset('kickbass'));
+    expect(same.state).toBe('inBand');
   });
 });
